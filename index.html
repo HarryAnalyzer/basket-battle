@@ -577,11 +577,12 @@ function computeSeries(baskets, startTs, fromTs) {
   times.sort((a, b) => a - b);
   const T = []; for (const t of times) if (T[T.length - 1] !== t) T.push(t);
   const acc = baskets.map(b => b.h.map(h => { const s = stock(h.s), R = s ? roundsOf(s) : []; let i = -1; while (i + 1 < R.length && R[i + 1].t <= fromTs) i++; return { R, w:h.w, start:h.start, i }; }));
+  const cash = baskets.map(b => Math.max(0, 1 - b.h.reduce((a, h) => a + h.w, 0)));   // what is not allocated stays in cash and simply does not move
   const series = baskets.map(() => new Array(T.length));
   for (let n = 0; n < T.length; n++) {
     const t = T[n];
     for (let bi = 0; bi < acc.length; bi++) {
-      let v = 0;
+      let v = cash[bi];
       for (const h of acc[bi]) { while (h.i + 1 < h.R.length && h.R[h.i + 1].t <= t) h.i++; v += h.w * (h.i >= 0 ? h.R[h.i].p : h.start) / h.start; }
       series[bi][n] = v;
     }
@@ -864,7 +865,7 @@ function shareX() {
   if (v.b) { const rb = retOf(1); text = `I put "${v.a.name}" — my ${p.t} basket of tokenized stocks — against "${v.b.name}". ${ra == null || rb == null ? "The race is on" : ra >= rb ? "I'm ahead" : "I'm behind"} by ${fmtPct(Math.abs((ra || 0) - (retOf(1) || 0)), false)} 🏆 Think you can beat us both? @buildonbase`; }
   else text = `I built "${v.a.name}" — my ${p.t} basket of tokenized stocks on @buildonbase${ra == null ? "" : `. ${fmtPct(ra)} so far`}. Think you can beat it? 🏆`;
   const url = isLocal() ? "" : "&url=" + encodeURIComponent(appUrl(myHash()));
-  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + url, "_blank", "noopener");
+  window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text) + url, "_blank", "noopener");
   if (isLocal()) toast("Open the deployed site to attach a public link");
 }
 function copyLink() {
