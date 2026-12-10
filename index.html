@@ -807,7 +807,7 @@ const roomFor = sym => 100 - (pickedSum() - (S.picked.get(sym) || 0));
 function renderBasket() {
   const es = norm(), P = PERSONAS[es.length ? personaOf(es.map(([s, w]) => ({ s, w }))) : "balanced"];
   $("#persona").innerHTML = `<span class="pe">${P.e}</span><div><b>${P.t}</b><small>${es.length ? P.d : "Pick stocks to reveal your investor personality"}</small></div>`;
-  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="${roomFor(s)}" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">×</button></div>`).join("") : logoSvg(46) + `<div class="empty">Nothing here yet.<br>Tap stocks on the left to add them.</div>`;
+  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">×</button></div>`).join("") : logoSvg(46) + `<div class="empty">Nothing here yet.<br>Tap stocks on the left to add them.</div>`;
   $$("#holdings input[type=range]").forEach(r => r.addEventListener("input", () => {
     const v = Math.min(Number(r.value), roomFor(r.dataset.s));   // moving one slider touches nothing else
     if (v !== Number(r.value)) r.value = v;
@@ -821,7 +821,6 @@ function renderBasket() {
 function refreshWeights() {
   const es = norm(), used = pickedSum();
   es.forEach(([s, w]) => { const e = $(`[data-w="${s}"]`); if (e) e.textContent = Math.round(w * 100) + "%"; const c = $(`#wc-${s}`); if (c) c.textContent = Math.round(w * 100) + "%"; });
-  $$("#holdings input[type=range]").forEach(r => { r.max = String(roomFor(r.dataset.s)); });
   $("#wsumText").textContent = es.length ? `${es.length} holding${es.length > 1 ? "s" : ""} · ${used}% invested${used < 100 ? ` · ${100 - used}% in cash` : ""}` : "";
   const label = S.challenge ? "Lock it in & race" : "Create basket & get my link";
   [$("#btnCreate"), $("#btnCreateM")].forEach(b => { b.disabled = !es.length || S.busy; b.textContent = label; });
