@@ -171,6 +171,19 @@ a{color:var(--blue2)}
 .vs-mid{font-weight:800;font-size:15px;color:var(--dim);letter-spacing:.08em}
 
 /* footer, toast, confetti */
+/* onchain leaderboard */
+.board{padding-top:6px;padding-bottom:72px}
+.brows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.brow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+.brow .rk{font-weight:800;color:var(--dim);text-align:center;font-size:15px}
+.brow:nth-child(-n+3) .rk{color:var(--amber)}
+.brow:nth-child(1){border-color:rgba(255,178,36,.5)}
+.brow .nm{display:block;font-weight:800;font-size:15px;color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .nm:hover{color:var(--blue2)}
+.brow small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .rt{font-weight:800;font-size:20px;min-width:96px;text-align:right}
+.bempty{color:var(--dim);padding:16px 4px}
+@media (max-width:640px){.brow{grid-template-columns:26px minmax(0,1fr) auto;gap:10px;padding:9px 12px}.brow .rt{font-size:17px;min-width:78px}}
 footer{border-top:1px solid var(--line);padding:34px 24px 60px;color:var(--dim);font-size:12.5px;line-height:1.7}
 footer .wrap{max-width:1120px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#0f1320;border:1px solid var(--line2);color:var(--text);padding:11px 18px;border-radius:13px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:90vw;text-align:center}
@@ -257,6 +270,15 @@ footer .wrap{max-width:1120px}
         <p class="hint">No wallet, no signup. Your basket lives in the link.</p>
       </div>
     </aside>
+  </section>
+
+  <section id="board" class="wrap board" hidden>
+    <div class="sec-head">
+      <span class="kicker">Onchain</span>
+      <h2>Global leaderboard</h2>
+      <p id="boardSub">Reading the board from Base…</p>
+    </div>
+    <ol class="brows" id="boardRows"></ol>
   </section>
 </main>
 
@@ -367,6 +389,7 @@ const S = {
   challenge: null,     // basket (internal form) that I am answering
   view: null,          // { mine:boolean, a:basket, b:basket|null }
   series: null, ready: false, fresh: 0, busy: false, counted: false,
+  board: [], boardAt: 0, boardBusy: false, busyChain: false, wallet: "",   // onchain leaderboard
 };
 const stock = s => S.stocks.find(x => x.s === s) || S.stocks.find(x => x.s.toUpperCase() === String(s).toUpperCase());
 function personaOf(h) {
@@ -397,8 +420,7 @@ function fromHash() {
 }
 function basketFromPayload(p) {
   const h = p.h.map(x => Array.isArray(x) ? { s:String(x[0]), w:Number(x[1]) / 10000, start:Number(x[2]) / 1e8 } : null).filter(x => x && stock(x.s) && x.w > 0 && x.start > 0);
-  const tw = h.reduce((a, x) => a + x.w, 0); h.forEach(x => x.w /= tw || 1);
-  return { name:String(p.n || "Untitled basket").slice(0, 28), t:Number(p.t), h };
+  return { name:String(p.n || "Untitled basket").slice(0, 28), t:Number(p.t), h };   // weights stay exactly as they were set
 }
 const payloadOf = (b, extra) => Object.assign({ v:1, n:b.name, t:b.t, h:b.h.map(x => [x.s, Math.round(x.w * 10000), Math.round(x.start * 1e8)]) }, extra || {});
 const appUrl = hash => location.href.split("#")[0] + hash;
@@ -772,6 +794,7 @@ function updateTiles() {
     spark($(`#sp-${s.s}`, t), s);
     for (const k of ["a", "b"]) { const e = $(`#tp-${k}-${s.s}`); if (e) e.innerHTML = s.price != null ? `${fmtUsd(s.price)} <span class="chg ${s.d24 == null ? "flat" : signCls(s.d24 * 100)}">${s.d24 == null ? "" : fmtPct(s.d24 * 100)}</span>` : "…"; }
   }
+  if (S.board.length) renderBoard();   // prices moved: re-rank the onchain leaderboard
 }
 /* The feeds run 24/5: they update nearly round the clock from Sunday 20:00 to Friday 20:00 New York
    time, then hold their last close (and on holidays). The pill follows that calendar, not the age of the
@@ -840,7 +863,7 @@ function refreshWeights() {
 const chipHTML = b => b.h.map(x => { const s = stock(x.s), r = s.price ? (s.price / x.start - 1) * 100 : null; return `<span class="chip"><i class="av sm" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i>${esc(s.s)} <b>${Math.round(x.w * 100)}%</b>${r == null ? "" : `<span class="${signCls(r)}">${fmtPct(r)}</span>`}</span>`; }).join("");
 const chartHTML = `<div class="chart-wrap"><canvas class="chart"></canvas><div class="guide" hidden></div><div class="tip" hidden></div></div><p class="note" id="loadNote">Reading price history from Base…</p>`;
 const titleHTML = (b, p) => `<span class="eyebrow" style="margin-bottom:6px">${p.e} ${p.t}</span><h2 class="ac-name">${esc(b.name)}<small>${b.h.length} holding${b.h.length > 1 ? "s" : ""}</small></h2>`;
-const actsHTML = kind => kind === "battle" ? `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy battle link</button><button class="btn" id="btnDl">Download card</button>` : `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy challenge link</button><button class="btn" id="btnDl">Download card</button><button class="btn ghost" id="btnNew">Start over</button>`;
+const actsHTML = kind => kind === "battle" ? `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy battle link</button><button class="btn" id="btnDl">Download card</button><button class="btn" id="btnChain" title="Costs under a cent of gas on Base">Save onchain</button>` : `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy challenge link</button><button class="btn" id="btnDl">Download card</button><button class="btn" id="btnChain" title="Costs under a cent of gas on Base">Save onchain</button><button class="btn ghost" id="btnNew">Start over</button>`;
 function arenaHTML(v) {
   const a = v.a, b = v.b, pa = PERSONAS[personaOf(a.h)];
   if (v.mine && b) return `<div class="arena-card"><div class="arena-grid"><div><canvas id="card" class="card" aria-label="Battle card"></canvas><div class="acts">${actsHTML("battle")}</div></div><div>${titleHTML(a, pa)}<div class="versus"><div class="vs-side" id="sideA"><small>You</small><b class="ret" id="retA">…</b></div><div class="vs-mid">VS</div><div class="vs-side" id="sideB"><small>${esc(b.name)}</small><b class="ret" id="retB">…</b></div></div><div id="lead"></div>${chartHTML}<div class="chips">${chipHTML(a)}</div><p class="note" id="mktNote"></p><div class="acts" style="margin-top:16px"><button class="btn" id="btnNew">New battle</button></div></div></div></div>`;
@@ -852,7 +875,8 @@ function renderArena() {
   if (!v) { el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false; el.innerHTML = arenaHTML(v);
   const on = (id, fn) => { const e = $(id); if (e) e.addEventListener("click", fn); };
-  on("#btnX", shareX); on("#btnCopy", copyLink); on("#btnDl", downloadCard); on("#btnNew", resetAll);
+  on("#btnX", shareX); on("#btnCopy", copyLink); on("#btnDl", downloadCard); on("#btnNew", resetAll); on("#btnChain", saveOnchain);
+  if (!BOARD) { const b = $("#btnChain"); if (b) b.hidden = true; }   // nothing to save to until the contract is deployed
   on("#btnCounter", () => $("#builder").scrollIntoView({ behavior:"smooth" }));
   bindChartHover($(".chart", el));
 }
@@ -980,11 +1004,98 @@ function drawExample() {
   $("#exampleHint").textContent = "Example card · the return is this basket's real last 24h on Base";
 }
 
-/* ===== 14. Boot ===== */
+/* ===== 14. Onchain leaderboard (BasketBoard on Base) =====
+   A basket is saved by its owner's wallet; the board is read back with plain calls, so no server is involved. */
+const BOARD = "";   // BasketBoard address; empty until the contract is deployed
+const BSEL = { save:"0x9c597f5a", count:"0x06661abd", board:"0x28ed6e3f" };   // save(bytes), count(), board(uint256)
+const BASE_CHAIN = "0x2105";
+/** A basket exactly as the contract stores it: start time (5 bytes) | count (1) | name (32) | count x (stock 1, weight in bp 2, start NAV 8). */
+function packSave(b) {
+  const out = [], be = (v, len) => { let x = BigInt(v); const t = []; for (let i = 0; i < len; i++) { t.unshift(Number(x & 255n)); x >>= 8n; } out.push(...t); };
+  be(b.t, 5); out.push(b.h.length);
+  let nb = Array.from(new TextEncoder().encode(b.name));
+  if (nb.length > 32) { nb = nb.slice(0, 32); while (nb.length && (nb[nb.length - 1] & 0xC0) === 0x80) nb.pop(); if (nb.length && nb[nb.length - 1] >= 0xC0) nb.pop(); }   // never cut inside a character
+  out.push(...nb, ...new Array(32 - nb.length).fill(0));
+  for (const x of b.h) { const id = STOCKS.findIndex(o => o.s === x.s); if (id < 0) throw new Error("not saveable"); out.push(id); be(Math.round(x.w * 10000), 2); be(Math.round(x.start * 1e8), 8); }
+  return out.map(v => v.toString(16).padStart(2, "0")).join("");
+}
+/** One `board(i)` answer: six words — owner, start time, name, three words of holdings. */
+function decodeEntry(hex) {
+  const h = hex.startsWith("0x") ? hex.slice(2) : hex, W = i => h.substr(i * 64, 64), B = x => parseInt(x, 16);
+  const name = new TextDecoder().decode(Uint8Array.from(W(2).match(/../g).map(B))).replace(/\0+$/, "");
+  const hb = (W(3) + W(4) + W(5)).match(/../g).map(B), hold = [];
+  for (let i = 0; i + 11 <= hb.length; i += 11) { const w = hb[i + 1] * 256 + hb[i + 2], price = hb.slice(i + 3, i + 11).reduce((a, v) => a * 256 + v, 0); if (!w && !price) break; if (STOCKS[hb[i]]) hold.push({ s:STOCKS[hb[i]].s, w:w / 10000, start:price / 1e8 }); }
+  return { owner:"0x" + W(0).slice(24).toLowerCase(), t:B(W(1)), name, h:hold };
+}
+/** Return since the start, in percent, on live onchain prices. Whatever was not allocated stays in cash. */
+function boardReturn(e) {
+  let v = 1 - e.h.reduce((a, x) => a + x.w, 0);
+  for (const x of e.h) { const s = stock(x.s); if (!s || s.price == null) return null; v += x.w * s.price / x.start; }
+  return (v - 1) * 100;
+}
+async function loadBoard(force) {
+  if (!BOARD || S.boardBusy) return;
+  if (!force && S.boardAt && Date.now() - S.boardAt < 120000) return;
+  S.boardBusy = true;
+  try {
+    const n = Number(BigInt(await chain.rpc("eth_call", [{ to:BOARD, data:BSEL.count }, "latest"]))), out = [];
+    for (let i = 0; i < n; i += 100) {
+      const calls = []; for (let j = i; j < Math.min(n, i + 100); j++) calls.push({ to:BOARD, data:BSEL.board + h32(j) });
+      (await chain.mc(calls)).forEach(r => { if (r.ok && r.data.length >= 386) out.push(decodeEntry(r.data)); });
+    }
+    S.board = out; S.boardAt = Date.now(); renderBoard();
+  } catch (e) {} finally { S.boardBusy = false; }
+}
+function renderBoard() {
+  const el = $("#boardRows"); if (!el) return;
+  const ranked = S.board.map(e => ({ e, r:boardReturn(e) })).filter(x => x.r != null).sort((a, b) => b.r - a.r).slice(0, 50);
+  $("#boardSub").textContent = S.board.length ? `${S.board.length} basket${S.board.length > 1 ? "s" : ""} saved onchain on Base, ranked live by return since each start` : "No basket saved yet. Build one and press \"Save onchain\".";
+  el.innerHTML = ranked.length ? ranked.map(({ e, r }, i) => {
+    const short = a => a.slice(0, 6) + "…" + a.slice(-4), mine = S.wallet && e.owner === S.wallet.toLowerCase(), p = PERSONAS[personaOf(e.h)];
+    const hold = e.h.slice(0, 3).map(x => `${x.s} ${Math.round(x.w * 100)}%`).join(" · ") + (e.h.length > 3 ? ` +${e.h.length - 3}` : "");
+    const link = toHash({ v:1, n:e.name || "Untitled basket", t:e.t, h:e.h.map(x => [x.s, Math.round(x.w * 10000), Math.round(x.start * 1e8)]) });
+    return `<li class="brow"><b class="rk">${i + 1}</b><div class="bmain"><a class="nm" href="${link}" title="Open it and race it">${p.e} ${esc(e.name || "Untitled basket")}</a><small>${esc(hold)} · <a href="https://basescan.org/address/${e.owner}" target="_blank" rel="noopener">${mine ? "you" : short(e.owner)}</a> · since ${dhm(e.t)}</small></div><b class="rt ${signCls(r)}">${fmtPct(r)}</b></li>`;
+  }).join("") : `<li class="bempty">${S.board.length ? "Waiting for live prices…" : "The first saved basket will appear here."}</li>`;
+}
+async function switchToBase(w) {
+  try { await w.request({ method:"wallet_switchEthereumChain", params:[{ chainId:BASE_CHAIN }] }); }
+  catch (e) {
+    const missing = e && (e.code === 4902 || (e.data && e.data.originalError && e.data.originalError.code === 4902));
+    if (missing) await w.request({ method:"wallet_addEthereumChain", params:[{ chainId:BASE_CHAIN, chainName:"Base", nativeCurrency:{ name:"Ether", symbol:"ETH", decimals:18 }, rpcUrls:["https://mainnet.base.org"], blockExplorerUrls:["https://basescan.org"] }] });
+    else if (e && e.code !== 4001) return;
+  }
+  return (await w.request({ method:"eth_chainId", params:[] })) === BASE_CHAIN;
+}
+/** Puts my basket on the global leaderboard: one transaction from the visitor's own wallet. */
+async function saveOnchain() {
+  const v = S.view; if (!BOARD || !v || !v.mine || S.busyChain) return;
+  const w = window.ethereum;
+  if (!w) return toast("No wallet found. Coinbase Wallet or MetaMask is needed to save onchain.");
+  if (v.a.h.length > 8) return toast("At most 8 holdings can go onchain — remove one.");
+  S.busyChain = true;
+  try {
+    const body = packSave(v.a), pad = (32 - body.length / 2 % 32) % 32, data = "0x" + BSEL.save + h32(0x20) + h32(body.length / 2) + body + "00".repeat(pad);
+    if (!S.wallet) S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0].toLowerCase();
+    if (!(await switchToBase(w))) return toast("Switch your wallet to Base, then try again.");
+    toast("Confirm in your wallet…");
+    const hash = await w.request({ method:"eth_sendTransaction", params:[{ from:S.wallet, to:BOARD, data }] });
+    toast("Sent. Waiting for Base…");
+    for (let i = 0; i < 40; i++) {
+      await sleep(3000);
+      const rc = await chain.rpc("eth_getTransactionReceipt", [hash]);
+      if (!rc) continue;
+      if (rc.status === "0x1") { toast("Saved onchain. It is on the leaderboard."); await loadBoard(true); } else toast("Base rejected the save. Wait a minute and try again.");
+      break;
+    }
+  } catch (e) { toast(e && e.code === 4001 ? "Cancelled" : "Couldn't save onchain. Try again."); }
+  finally { S.busyChain = false; }
+}
+
+/* ===== 15. Boot ===== */
 let polling = false;
 async function poll() {
   if (polling || !S.ready) return; polling = true;
-  try { await loadSnapshot(); updateTiles(); netStatus(); if (S.view) { await refreshView(); updateArena(); } } catch (e) {} finally { polling = false; }
+  try { await loadSnapshot(); updateTiles(); netStatus(); if (S.view) { await refreshView(); updateArena(); } await loadBoard().catch(() => {}); } catch (e) {} finally { polling = false; }
 }
 async function boot() {
   $(".brand").insertAdjacentHTML("afterbegin", logoSvg(28, 'class="mark"', true));
@@ -1013,6 +1124,7 @@ async function boot() {
   await load24h();
   if (await refreshed) await load24h();
   updateTiles(); drawExample();
+  $("#board").hidden = !BOARD; loadBoard().catch(() => {});
   // canvases do not start font downloads on their own: ask for the faces, then redraw the cards with them
   if (document.fonts) Promise.all([document.fonts.load(`800 40px ${DISPLAY}`), document.fonts.load(`700 16px ${FONT}`), document.fonts.load(`800 24px ${FONT}`)]).then(() => { stock("NVDAc").d24 == null ? drawExamplePlaceholder() : drawExample(); if (S.view) updateArena(); }).catch(() => {});
   setInterval(poll, 20000);

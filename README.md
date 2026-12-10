@@ -13,10 +13,13 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
    The card is a downloadable image, ready to post.
 3. **Challenge a friend.** The whole basket lives in the link. A friend builds a counter-basket, and both are
    raced from the same starting line using real onchain price history.
+4. **Save it onchain.** Connect a wallet and save the basket to `BasketBoard`, a contract on Base that has no
+   owner and holds no funds. The global leaderboard ranks every saved basket by return.
 
 ## How it works
 
-- **One file, no backend, no wallet, no signup.** `index.html` is the whole app.
+- **One file, no backend, no signup.** `index.html` is the whole app, and nothing needs a wallet except
+  saving to the leaderboard.
 - **Prices come straight from Base mainnet.** The app reads Chainlink total-return NAV feeds
   (`latestRoundData` / `getRoundData`) and the B20 `uiMultiplier()` of each token through `Multicall3`
   with a public RPC. One request fetches hundreds of rounds, so charts and "wind back the clock" duels are cheap.
@@ -35,6 +38,11 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
 - **Type.** Inter for the interface (the fallback Base lists for its own brand face) and Bricolage Grotesque
   for headlines. Both are open fonts under the SIL Open Font License; the files live in `fonts/` with their
   licences, so the site loads them from itself and from no third party.
+
+- **The leaderboard is on Base.** `contracts/BasketBoard.sol` keeps the newest 500 saved baskets. Saving costs
+  the saver a fraction of a cent of gas, paid from their own wallet. Reading is free: the site pulls the whole
+  board through `Multicall3` on a public RPC, so there is no server and no indexer. Each basket's return is
+  computed against the live onchain NAV prices.
 
 Token and feed addresses are taken from the "List Tokenized Stocks" page on docs.base.org (snapshot synced 2026-11-23).
 
