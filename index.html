@@ -361,8 +361,9 @@ const S = {
 };
 const stock = s => S.stocks.find(x => x.s === s) || S.stocks.find(x => x.s.toUpperCase() === String(s).toUpperCase());
 function personaOf(h) {
-  const sum = tag => h.filter(x => stock(x.s) && stock(x.s).tags.includes(tag)).reduce((a, x) => a + x.w, 0);
-  const top = Math.max(...h.map(x => x.w));
+  const tot = h.reduce((a, x) => a + x.w, 0) || 1;   // shares of what is invested: the rest of a basket may sit in cash
+  const sum = tag => h.filter(x => stock(x.s) && stock(x.s).tags.includes(tag)).reduce((a, x) => a + x.w / tot, 0);
+  const top = Math.max(...h.map(x => x.w / tot));
   if (h.length === 1 || top >= 0.6) return "diamond";
   if (sum("frontier") >= 0.5) return "frontier";
   if (sum("crypto") >= 0.5) return "crypto";
@@ -370,7 +371,7 @@ function personaOf(h) {
   if (sum("chip") >= 0.5) return "silicon";
   if (h.every(x => stock(x.s).tags.includes("mag7"))) return "mag";
   if (sum("turn") >= 0.5) return "turn";
-  if (h.filter(x => stock(x.s).mul > 1 && stock(x.s).mul < 1.5).reduce((a, x) => a + x.w, 0) >= 0.5) return "div";
+  if (h.filter(x => stock(x.s).mul > 1 && stock(x.s).mul < 1.5).reduce((a, x) => a + x.w / tot, 0) >= 0.5) return "div";
   if (h.length >= 6 && top <= 0.2) return "index";
   if (sum("ev") >= 0.4) return "ev";
   return "balanced";
@@ -789,21 +790,39 @@ function netStatus() {
   p.className = "pill " + (st === "live" ? "ok" : "closed");
   $("span:last-child", p).textContent = st === "live" ? (narrow ? "Live · 24/5" : "Feeds live · onchain prices 24/5") : narrow ? "Market closed" : "Market closed" + (re ? " · reopens " + reopenLabel(re) : " · holding last close");
 }
-function togglePick(sym) { if (S.picked.has(sym)) S.picked.delete(sym); else S.picked.set(sym, 10); renderBasket(); updateTiles(); }
-function norm() { const es = [...S.picked.entries()].filter(([, w]) => w > 0), tw = es.reduce((a, [, w]) => a + w, 0); return es.map(([s, w]) => [s, w / (tw || 1)]); }
+function togglePick(sym) {
+  if (S.picked.has(sym)) S.picked.delete(sym);
+  else {
+    const free = 100 - pickedSum();
+    if (free <= 0) { toast("All 100% is allocated — lower another stock first"); return; }
+    S.picked.set(sym, Math.min(10, free));
+  }
+  renderBasket(); updateTiles();
+}
+const pickedSum = () => [...S.picked.values()].reduce((a, w) => a + w, 0);
+/** The picked stocks with the weights the user set, as fractions of the basket. They are never rescaled: what is not allocated stays in cash. */
+function norm() { return [...S.picked.entries()].filter(([, w]) => w > 0).map(([s, w]) => [s, w / 100]); }
+/** The most `sym` may take without pushing the basket past 100%. */
+const roomFor = sym => 100 - (pickedSum() - (S.picked.get(sym) || 0));
 function renderBasket() {
   const es = norm(), P = PERSONAS[es.length ? personaOf(es.map(([s, w]) => ({ s, w }))) : "balanced"];
   $("#persona").innerHTML = `<span class="pe">${P.e}</span><div><b>${P.t}</b><small>${es.length ? P.d : "Pick stocks to reveal your investor personality"}</small></div>`;
-  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">×</button></div>`).join("") : logoSvg(46) + `<div class="empty">Nothing here yet.<br>Tap stocks on the left to add them.</div>`;
-  $$("#holdings input[type=range]").forEach(r => r.addEventListener("input", () => { S.picked.set(r.dataset.s, Number(r.value)); r.style.setProperty("--v", r.value + "%"); refreshWeights(); }));
+  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="${roomFor(s)}" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">×</button></div>`).join("") : logoSvg(46) + `<div class="empty">Nothing here yet.<br>Tap stocks on the left to add them.</div>`;
+  $$("#holdings input[type=range]").forEach(r => r.addEventListener("input", () => {
+    const v = Math.min(Number(r.value), roomFor(r.dataset.s));   // moving one slider touches nothing else
+    if (v !== Number(r.value)) r.value = v;
+    if (v === 0) return togglePick(r.dataset.s);
+    S.picked.set(r.dataset.s, v); r.style.setProperty("--v", v + "%"); refreshWeights();
+  }));
   $$("#holdings .x").forEach(b => b.addEventListener("click", () => togglePick(b.dataset.x)));
   $("#btnEqual").hidden = es.length < 2;
   refreshWeights();
 }
 function refreshWeights() {
-  const es = norm();
+  const es = norm(), used = pickedSum();
   es.forEach(([s, w]) => { const e = $(`[data-w="${s}"]`); if (e) e.textContent = Math.round(w * 100) + "%"; const c = $(`#wc-${s}`); if (c) c.textContent = Math.round(w * 100) + "%"; });
-  $("#wsumText").textContent = es.length ? `${es.length} holding${es.length > 1 ? "s" : ""} · weights are normalized to 100%` : "";
+  $$("#holdings input[type=range]").forEach(r => { r.max = String(roomFor(r.dataset.s)); });
+  $("#wsumText").textContent = es.length ? `${es.length} holding${es.length > 1 ? "s" : ""} · ${used}% invested${used < 100 ? ` · ${100 - used}% in cash` : ""}` : "";
   const label = S.challenge ? "Lock it in & race" : "Create basket & get my link";
   [$("#btnCreate"), $("#btnCreateM")].forEach(b => { b.disabled = !es.length || S.busy; b.textContent = label; });
 }
@@ -959,7 +978,7 @@ async function boot() {
   $("footer .wrap").insertAdjacentHTML("afterbegin", logoSvg(22, 'class="foot-logo"'));
   installIcons();
   buildStatic(); renderBasket(); showRecord();
-  $("#btnEqual").addEventListener("click", () => { [...S.picked.keys()].forEach(s => S.picked.set(s, 10)); renderBasket(); updateTiles(); });
+  $("#btnEqual").addEventListener("click", () => { const each = Math.floor(100 / S.picked.size); [...S.picked.keys()].forEach(s => S.picked.set(s, each)); renderBasket(); updateTiles(); });
   $("#btnCreate").addEventListener("click", createBasket); $("#btnCreateM").addEventListener("click", createBasket);
   $("#brand").addEventListener("click", e => { e.preventDefault(); resetAll(); });
   addEventListener("hashchange", route);
