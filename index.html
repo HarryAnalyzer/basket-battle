@@ -8,6 +8,7 @@
 <meta property="og:title" content="Basket Battle — tokenized stock duels on Base">
 <meta property="og:description" content="Nvidia, Apple, Tesla, SpaceX, Anthropic and more. Build a basket, challenge a friend, let the chart decide.">
 <meta name="theme-color" content="#07080c">
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Live at https://harryanalyzer.github.io/basket-battle/ — link previews need the absolute address of the image. -->
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://harryanalyzer.github.io/basket-battle/og.png">
@@ -19,12 +20,18 @@
   --bg:#07080c; --bg2:#0c0e15; --card:#10131b; --card2:#161a26; --line:#1e2232; --line2:#2c3246;
   --text:#f3f5f9; --muted:#9198ad; --dim:#5d6478;
   --blue:#2b5bff; --blue2:#6b8aff; --green:#1fce8b; --red:#ff5b66; --amber:#ffb224;
+  --display:Bricolage,Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
 }
+/* Type: Inter for the interface, Bricolage Grotesque for headlines. Both are open fonts (SIL OFL) stored next
+   to the app, so nothing is fetched from a third party. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations")}
+@font-face{font-family:"Bricolage";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/bricolage-grotesque-latin-opsz-normal.woff2) format("woff2-variations")}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--text)}
 body{
   font:15px/1.55 Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;   /* prices and percentages keep their width while they move */
   -webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;
   background:
     radial-gradient(900px 520px at 88% -8%,rgba(43,91,255,.30),transparent 62%),
@@ -33,6 +40,7 @@ body{
 }
 [hidden]{display:none!important}
 h1,h2,h3{margin:0;letter-spacing:-.03em;line-height:1.08;font-weight:800}
+h1,h2{font-family:var(--display);letter-spacing:-.022em}
 p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:var(--blue2)}
@@ -314,6 +322,7 @@ const $$ = (q, r = document) => Array.from(r.querySelectorAll(q));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const FONT = 'Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
+const DISPLAY = 'Bricolage,' + FONT;   // headline face, on the page and on the shareable card
 const fmtUsd = p => "$" + Number(p).toLocaleString("en-US", { minimumFractionDigits:2, maximumFractionDigits:2 });
 const fmtPct = (v, sign = true) => (sign && v > 0 ? "+" : "") + Number(v).toFixed(2) + "%";
 const signCls = v => (v > 0.005 ? "up" : v < -0.005 ? "down" : "flat");
@@ -645,7 +654,7 @@ function bindChartHover(cv) {
 
 /* ===== 9. Card (shareable image, drawn on canvas) ===== */
 function glow(x, cx, cy, r, color) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 1200, 675); }
-function fit(x, text, weight, size, maxW, min = 20) { let s = size; do { x.font = `${weight} ${s}px ${FONT}`; if (x.measureText(text).width <= maxW) break; s -= 2; } while (s > min); }
+function fit(x, text, weight, size, maxW, min = 20, family = FONT) { let s = size; do { x.font = `${weight} ${s}px ${family}`; if (x.measureText(text).width <= maxW) break; s -= 2; } while (s > min); }
 function avatar(x, cx, cy, r, c, letter) { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.fillStyle = ink(c); x.textAlign = "center"; x.textBaseline = "middle"; x.font = `800 ${Math.round(r * 1.15)}px ${FONT}`; x.fillText(letter, cx, cy + 1); }
 function badgesOf(h) {
   const out = [], dv = h.filter(x => stock(x.s) && stock(x.s).mul > 1 && stock(x.s).mul < 1.5).length, sp = h.filter(x => stock(x.s) && (stock(x.s).mul >= 1.5 || stock(x.s).mul < 1)).length;
@@ -671,7 +680,7 @@ function drawCard(cv, m) {
     const p = PERSONAS[personaOf(b.h)];
     x.textAlign = "left"; x.textBaseline = "middle";
     x.fillStyle = "#8f96ab"; x.font = `700 16px ${FONT}`; x.fillText(m.since, px, py);
-    fit(x, b.name, 800, nameSize, barW, 26); x.fillStyle = "#f3f5f9"; x.fillText(b.name, px, py + 26 + nameSize * 0.62);
+    fit(x, b.name, 800, nameSize, barW, 26, DISPLAY); x.fillStyle = "#f3f5f9"; x.fillText(b.name, px, py + 26 + nameSize * 0.62);
     x.font = `800 ${retSize}px ${FONT}`; x.fillStyle = ret == null ? "#f3f5f9" : ret > 0.005 ? "#1fce8b" : ret < -0.005 ? "#ff5b66" : "#f3f5f9";
     x.fillText(ret == null ? "…" : fmtPct(ret), px, py + 62 + nameSize + retSize * 0.62);
     let right = px + barW; const by = py + 100 + nameSize + retSize;
@@ -958,6 +967,10 @@ function route() {
 function resetAll() { history.replaceState(null, "", location.pathname + location.search); $("#bname").value = ""; route(); scrollTo({ top:0, behavior:"smooth" }); }
 
 /* ===== 13. Example card in the hero (real last-24h moves of a fixed basket) ===== */
+/** The hero card before prices arrive. */
+function drawExamplePlaceholder() {
+  drawCard($("#exampleCard"), { b:{ name:"The AI All-Stars", h:[{ s:"NVDAc", w:.4 }, { s:"ANTc", w:.25 }, { s:"MSFTc", w:.2 }, { s:"TSLAc", w:.15 }] }, opp:null, ret:null, since:"EXAMPLE CARD", foot:"Build yours · share it · challenge a friend" });
+}
 function drawExample() {
   const h = [["NVDAc", 40], ["ANTc", 25], ["MSFTc", 20], ["TSLAc", 15]].map(([s, w]) => ({ s, w:w / 100 }));
   if (h.some(x => stock(x.s).d24 == null)) return;
@@ -982,7 +995,7 @@ async function boot() {
   $("#brand").addEventListener("click", e => { e.preventDefault(); resetAll(); });
   addEventListener("hashchange", route);
   addEventListener("resize", () => { netStatus(); if (S.view) updateArena(); });
-  drawCard($("#exampleCard"), { b:{ name:"The AI All-Stars", h:[{ s:"NVDAc", w:.4 }, { s:"ANTc", w:.25 }, { s:"MSFTc", w:.2 }, { s:"TSLAc", w:.15 }] }, opp:null, ret:null, since:"EXAMPLE CARD", foot:"Build yours · share it · challenge a friend" });
+  drawExamplePlaceholder();
   route();
   for (let attempt = 0; ; attempt++) {
     netStatus();
@@ -999,6 +1012,8 @@ async function boot() {
   await load24h();
   if (await refreshed) await load24h();
   updateTiles(); drawExample();
+  // canvases do not start font downloads on their own: ask for the faces, then redraw the cards with them
+  if (document.fonts) Promise.all([document.fonts.load(`800 40px ${DISPLAY}`), document.fonts.load(`700 16px ${FONT}`), document.fonts.load(`800 24px ${FONT}`)]).then(() => { stock("NVDAc").d24 == null ? drawExamplePlaceholder() : drawExample(); if (S.view) updateArena(); }).catch(() => {});
   setInterval(poll, 20000);
 }
 window.__bb = { S, chain, computeSeries, ensureHistory, encMc, decMc, parseRound, loadSnapshot, load24h };

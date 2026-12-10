@@ -32,6 +32,9 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
 - **One logo everywhere.** The mark (a tile with an outlined square inside) is drawn from a single set of shapes
   in `index.html` and feeds the header, the tab icon, the home-screen icon, the footer and the shareable card.
   `og.png` is the image shown in link previews.
+- **Type.** Inter for the interface (the fallback Base lists for its own brand face) and Bricolage Grotesque
+  for headlines. Both are open fonts under the SIL Open Font License; the files live in `fonts/` with their
+  licences, so the site loads them from itself and from no third party.
 
 Token and feed addresses are taken from the "List Tokenized Stocks" page on docs.base.org (snapshot synced 2026-11-23).
 
