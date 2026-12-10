@@ -1075,7 +1075,7 @@ async function saveOnchain() {
   if (v.a.h.length > 8) return toast("At most 8 holdings can go onchain — remove one.");
   S.busyChain = true;
   try {
-    const body = packSave(v.a), pad = (32 - body.length / 2 % 32) % 32, data = "0x" + BSEL.save + h32(0x20) + h32(body.length / 2) + body + "00".repeat(pad);
+    const body = packSave(v.a), pad = (32 - body.length / 2 % 32) % 32, data = BSEL.save + h32(0x20) + h32(body.length / 2) + body + "00".repeat(pad);
     if (!S.wallet) S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0];   // keep the wallet's own (checksummed) spelling
     if (!(await switchToBase(w))) return toast("Switch your wallet to Base, then try again.");
     toast("Confirm in your wallet…");
