@@ -1006,7 +1006,7 @@ function drawExample() {
 
 /* ===== 14. Onchain leaderboard (BasketBoard on Base) =====
    A basket is saved by its owner's wallet; the board is read back with plain calls, so no server is involved. */
-const BOARD = "";   // BasketBoard address; empty until the contract is deployed
+const BOARD = "0xaeaf2713c4e7d344ef449b24a7a3d15faaac5afe";   // BasketBoard on Base mainnet (contracts/deployment.json)
 const BSEL = { save:"0x9c597f5a", count:"0x06661abd", board:"0x28ed6e3f" };   // save(bytes), count(), board(uint256)
 const BASE_CHAIN = "0x2105";
 /** A basket exactly as the contract stores it: start time (5 bytes) | count (1) | name (32) | count x (stock 1, weight in bp 2, start NAV 8). */
@@ -1054,14 +1054,14 @@ function renderBoard() {
     const short = a => a.slice(0, 6) + "…" + a.slice(-4), mine = S.wallet && e.owner === S.wallet.toLowerCase(), p = PERSONAS[personaOf(e.h)];
     const hold = e.h.slice(0, 3).map(x => `${x.s} ${Math.round(x.w * 100)}%`).join(" · ") + (e.h.length > 3 ? ` +${e.h.length - 3}` : "");
     const link = toHash({ v:1, n:e.name || "Untitled basket", t:e.t, h:e.h.map(x => [x.s, Math.round(x.w * 10000), Math.round(x.start * 1e8)]) });
-    return `<li class="brow"><b class="rk">${i + 1}</b><div class="bmain"><a class="nm" href="${link}" title="Open it and race it">${p.e} ${esc(e.name || "Untitled basket")}</a><small>${esc(hold)} · <a href="https://basescan.org/address/${e.owner}" target="_blank" rel="noopener">${mine ? "you" : short(e.owner)}</a> · since ${dhm(e.t)}</small></div><b class="rt ${signCls(r)}">${fmtPct(r)}</b></li>`;
+    return `<li class="brow"><b class="rk">${i + 1}</b><div class="bmain"><a class="nm" href="${link}" title="Open it and race it">${p.e} ${esc(e.name || "Untitled basket")}</a><small>${esc(hold)} · <a href="https://base.blockscout.com/address/${e.owner}" target="_blank" rel="noopener">${mine ? "you" : short(e.owner)}</a> · since ${dhm(e.t)}</small></div><b class="rt ${signCls(r)}">${fmtPct(r)}</b></li>`;
   }).join("") : `<li class="bempty">${S.board.length ? "Waiting for live prices…" : "The first saved basket will appear here."}</li>`;
 }
 async function switchToBase(w) {
   try { await w.request({ method:"wallet_switchEthereumChain", params:[{ chainId:BASE_CHAIN }] }); }
   catch (e) {
     const missing = e && (e.code === 4902 || (e.data && e.data.originalError && e.data.originalError.code === 4902));
-    if (missing) await w.request({ method:"wallet_addEthereumChain", params:[{ chainId:BASE_CHAIN, chainName:"Base", nativeCurrency:{ name:"Ether", symbol:"ETH", decimals:18 }, rpcUrls:["https://mainnet.base.org"], blockExplorerUrls:["https://basescan.org"] }] });
+    if (missing) await w.request({ method:"wallet_addEthereumChain", params:[{ chainId:BASE_CHAIN, chainName:"Base", nativeCurrency:{ name:"Ether", symbol:"ETH", decimals:18 }, rpcUrls:["https://mainnet.base.org"], blockExplorerUrls:["https://base.blockscout.com"] }] });
     else if (e && e.code !== 4001) return;
   }
   return (await w.request({ method:"eth_chainId", params:[] })) === BASE_CHAIN;

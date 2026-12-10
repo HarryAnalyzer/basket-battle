@@ -1,0 +1,12 @@
+{
+ "network": "base-mainnet",
+ "chainId": 8453,
+ "contract": "BasketBoard",
+ "address": "0xaeaf2713c4e7d344ef449b24a7a3d15faaac5afe",
+ "deployTx": "0x8c505e2e58b18668fd2102f0989f287a6b6606b866b5ae0976b92aa5f7532cf1",
+ "blockNumber": 68715722,
+ "gasUsed": 646149,
+ "compiler": "solc 0.8.30",
+ "source": "BasketBoard.sol",
+ "artifact": "BasketBoard.json"
+}
