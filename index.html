@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Basket Battle — tokenized stock duels on Base</title>
+<meta name="description" content="Build a basket of tokenized stocks live on Base, get your investor card, and challenge a friend. Prices are read straight from the chain. No wallet needed.">
+<meta property="og:title" content="Basket Battle — tokenized stock duels on Base">
+<meta property="og:description" content="Nvidia, Apple, Tesla, SpaceX, Anthropic and more. Build a basket, challenge a friend, let the chart decide.">
+<meta name="theme-color" content="#07080c">
+<!-- Live at https://harryanalyzer.github.io/basket-battle/ — link previews need the absolute address of the image. -->
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://harryanalyzer.github.io/basket-battle/og.png">
+<meta property="og:image:alt" content="Basket Battle: build a stock basket, challenge a friend">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --bg:#07080c; --bg2:#0c0e15; --card:#10131b; --card2:#161a26; --line:#1e2232; --line2:#2c3246;
+  --text:#f3f5f9; --muted:#9198ad; --dim:#5d6478;
+  --blue:#2b5bff; --blue2:#6b8aff; --green:#1fce8b; --red:#ff5b66; --amber:#ffb224;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{
+  font:15px/1.55 Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;
+  background:
+    radial-gradient(900px 520px at 88% -8%,rgba(43,91,255,.30),transparent 62%),
+    radial-gradient(720px 520px at -12% 24%,rgba(124,77,255,.17),transparent 62%),
+    var(--bg);
+}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;letter-spacing:-.03em;line-height:1.08;font-weight:800}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--blue2)}
+.muted{color:var(--muted)} .small{font-size:13px}
+.up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;background:rgba(7,8,12,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.brand>span{white-space:nowrap}
+.mark{width:28px;height:28px;flex:none;display:block;border-radius:9px;box-shadow:0 6px 18px rgba(43,91,255,.45)}
+.tag{font-size:12px;font-weight:600;color:#bcc5ff;background:rgba(43,91,255,.18);border:1px solid rgba(43,91,255,.42);padding:2px 8px;border-radius:999px}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:var(--card);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.6s infinite}
+.pill.ok .dot{background:var(--green)} .pill.closed .dot{background:#6b7280;animation:none} .pill.err .dot{background:var(--red)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.28)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+
+/* ticker tape */
+.tape{overflow:hidden;border-bottom:1px solid var(--line);background:rgba(12,14,21,.65)}
+.tape-track{display:inline-flex;white-space:nowrap;padding:9px 0;animation:slide 70s linear infinite;will-change:transform}
+.tape:hover .tape-track{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(-50%)}}
+.tp{display:inline-flex;align-items:center;gap:8px;margin-right:10px;padding:4px 12px;border-radius:999px;font-size:13px;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tp b{font-weight:700} .tp .chg{font-weight:700;font-size:12.5px}
+
+/* avatars */
+.av{--c:#555;--t:#fff;width:34px;height:34px;border-radius:50%;background:var(--c);color:var(--t);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none;letter-spacing:0;font-style:normal}
+.av.sm{width:20px;height:20px;font-size:10px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-weight:700;font-size:14.5px;padding:11px 18px;border-radius:13px;transition:transform .12s ease,background .15s ease,border-color .15s ease,opacity .15s;text-decoration:none}
+.btn:hover{background:#1c2130;border-color:#3a4160;transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(135deg,#2b5bff,#4f6dff);border-color:transparent;box-shadow:0 10px 28px rgba(43,91,255,.38)}
+.btn.primary:hover{background:linear-gradient(135deg,#3864ff,#6580ff)}
+.btn.xl{width:100%;padding:15px 20px;font-size:16px;border-radius:15px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.ghost{background:transparent}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:48px;align-items:center;padding:64px 0 40px}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue2);margin-bottom:16px}
+.hero h1{font-size:clamp(30px,4.1vw,52px)}
+@media (min-width:981px){.hero h1{white-space:nowrap}}
+.hero .sub{font-size:17.5px;color:var(--muted);margin-top:18px;max-width:540px}
+.hero-cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.steps{list-style:none;padding:0;margin:34px 0 0;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:flex-start;color:var(--muted);font-size:14.5px}
+.steps b{color:var(--text)}
+.steps i{font-style:normal;width:26px;height:26px;border-radius:8px;background:var(--card2);border:1px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px;color:var(--blue2);flex:none}
+.hero-card{position:relative}
+.card{width:100%;display:block;border-radius:20px;border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.card-hint{text-align:center;font-size:12.5px;color:var(--dim);margin-top:12px}
+
+/* builder */
+.builder{display:grid;grid-template-columns:1fr 380px;gap:28px;padding:28px 0 72px;align-items:start}
+.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--blue2);background:rgba(43,91,255,.14);border:1px solid rgba(43,91,255,.3);padding:3px 10px;border-radius:999px;margin-bottom:12px}
+.sec-head h2{font-size:28px}
+.sec-head p{color:var(--muted);margin-top:8px;max-width:560px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:12px;margin-top:20px}
+.tile{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"av tk px" "sp sp sp";align-items:center;gap:4px 10px;text-align:left;padding:13px 13px 9px;border-radius:16px;background:var(--card);border:1px solid var(--line);transition:border-color .15s,background .15s,transform .12s}
+.tile:hover{border-color:var(--line2);transform:translateY(-1px)}
+.tile.on{border-color:var(--blue);background:linear-gradient(180deg,rgba(43,91,255,.22),rgba(43,91,255,.06)),var(--card);box-shadow:0 0 0 1px var(--blue) inset}
+.tile .av{grid-area:av}
+.tile .tk{grid-area:tk;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.tile .tk b{font-size:14.5px} .tile .tk small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .px{grid-area:px;text-align:right;display:flex;flex-direction:column;line-height:1.25}
+.tile .px b{font-size:14.5px;font-variant-numeric:tabular-nums}
+.chg{font-weight:700;font-size:12.5px}
+.tile .spark{grid-area:sp;width:100%;height:30px;margin-top:6px}
+.tile .wchip{position:absolute;top:-9px;right:10px;font-size:11.5px;font-weight:800;color:#fff;background:var(--blue);padding:2px 8px;border-radius:999px;display:none}
+.tile.on .wchip{display:block}
+
+/* basket panel */
+.panel{position:sticky;top:76px;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:22px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.name-input{width:100%;margin-top:4px;padding:13px 15px;border-radius:13px;border:1px solid var(--line2);background:#0b0d14;color:var(--text);font:inherit;font-weight:600;outline:none}
+.name-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,91,255,.22)}
+.persona{display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(43,91,255,.08);border:1px solid rgba(43,91,255,.22)}
+.persona .pe{font-size:28px;line-height:1}
+.persona b{display:block;font-size:15.5px} .persona small{color:var(--muted);font-size:12.5px}
+.holdings{margin-top:14px;display:grid;gap:8px;max-height:340px;overflow:auto}
+.hold{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;padding:9px 10px;border-radius:13px;background:#0b0d14;border:1px solid var(--line)}
+.hold .hmain{min-width:0;display:flex;flex-direction:column;gap:4px}
+.hold .hmain b{font-size:14px}
+.hold input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:linear-gradient(90deg,var(--blue2) var(--v,40%),#252a3a var(--v,40%));outline:none}
+.hold input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--blue);cursor:pointer}
+.hold input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--blue);cursor:pointer}
+.wpc{font-variant-numeric:tabular-nums;min-width:46px;text-align:right;font-size:14.5px}
+.x{width:28px;height:28px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--dim);font-size:18px;line-height:1}
+.x:hover{color:var(--red);background:rgba(255,91,102,.1)}
+.empty{color:var(--dim);font-size:13.5px;text-align:center;padding:18px 8px;border:1px dashed var(--line2);border-radius:14px}
+.holdings>svg{display:block;margin:4px auto 12px}
+.foot-logo{display:inline-block;vertical-align:-6px;margin-right:9px;border-radius:5px}
+.wsum{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:12.5px;margin:14px 0}
+.link{background:none;border:0;color:var(--blue2);font-weight:700;font-size:12.5px;padding:0}
+.hint{color:var(--dim);font-size:12.5px;text-align:center;margin-top:12px}
+
+/* arena */
+.arena{padding:36px 0 8px}
+.arena-card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:26px;padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.5)}
+.arena-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:28px;align-items:start}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ac-name{font-size:clamp(24px,3vw,36px);margin-top:2px;word-break:break-word}
+.ac-name small{font-weight:600;color:var(--muted);font-size:.5em;letter-spacing:0;margin-left:8px}
+.score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:10px;font-variant-numeric:tabular-nums}
+.ret{font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ret.big{font-size:44px;line-height:1}
+.lead{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:7px 13px;border-radius:999px;font-weight:700;font-size:13.5px;background:rgba(31,206,139,.12);border:1px solid rgba(31,206,139,.35);color:var(--green)}
+.lead.lose{background:rgba(255,91,102,.1);border-color:rgba(255,91,102,.35);color:var(--red)}
+.lead.tie{background:rgba(145,152,173,.1);border-color:var(--line2);color:var(--muted)}
+.chart-wrap{position:relative;margin-top:16px}
+.chart{width:100%;height:300px;display:block;touch-action:pan-y}
+.guide{position:absolute;top:16px;bottom:26px;width:1px;background:rgba(255,255,255,.25);pointer-events:none}
+.tip{position:absolute;top:8px;transform:translateX(-50%);background:#0b0d14;border:1px solid var(--line2);border-radius:11px;padding:8px 11px;font-size:12.5px;pointer-events:none;white-space:nowrap;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:2}
+.tip b{font-variant-numeric:tabular-nums}
+.tip .row{display:flex;gap:12px;justify-content:space-between}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 5px;border-radius:999px;background:#0b0d14;border:1px solid var(--line2);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.chip b{color:var(--blue2)}
+.note{color:var(--dim);font-size:12.5px;margin-top:12px}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-top:8px}
+.vs-side{padding:14px 16px;border-radius:16px;background:#0b0d14;border:1px solid var(--line);min-width:0}
+.vs-side.win{border-color:rgba(31,206,139,.5);box-shadow:0 0 0 1px rgba(31,206,139,.25) inset}
+.vs-side small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-side .ret{font-size:30px}
+.vs-mid{font-weight:800;font-size:15px;color:var(--dim);letter-spacing:.08em}
+
+/* footer, toast, confetti */
+footer{border-top:1px solid var(--line);padding:34px 24px 60px;color:var(--dim);font-size:12.5px;line-height:1.7}
+footer .wrap{max-width:1120px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#0f1320;border:1px solid var(--line2);color:var(--text);padding:11px 18px;border-radius:13px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
+
+/* mobile bottom bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(7,8,12,.9);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:none}
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;padding:44px 0 24px;gap:30px}
+  .builder{grid-template-columns:1fr}
+  .panel{position:static}
+  .arena-grid{grid-template-columns:1fr}
+  .chart{height:240px}
+  .bar{display:block}
+  body{padding-bottom:86px}
+  .top{padding:10px 16px}
+  .wrap{padding:0 16px}
+  #record{display:none}
+  .arena-card{padding:18px}
+}
+@media (max-width:520px){
+  .brand .tag{display:none}
+  .brand{font-size:16px;gap:8px}
+  .pill{font-size:11.5px;padding:5px 10px;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#/" id="brand"><span>Basket Battle</span><span class="tag">on Base</span></a>
+  <div class="top-right">
+    <span class="pill" id="record" hidden></span>
+    <span class="pill" id="netStatus"><i class="dot"></i><span>Connecting to Base…</span></span>
+  </div>
+</header>
+
+<div class="tape"><div class="tape-track" id="tape"></div></div>
+
+<main>
+  <section id="arena" class="arena wrap" hidden></section>
+
+  <section id="hero" class="wrap hero">
+    <div>
+      <p class="eyebrow">Tokenized stocks · prices read straight from Base</p>
+      <h1>Build a stock basket.<br>Challenge a friend.</h1>
+      <p class="sub">Nvidia, Apple, Tesla, SpaceX, Anthropic and more — US stocks tokenized on Base. Pick your stocks, set the weights, get your investor card, then send the challenge link. Whoever's basket wins the race, wins.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#builder">Build my basket</a>
+        <a class="btn ghost" href="#builder">How it works ↓</a>
+      </div>
+      <ul class="steps">
+        <li><i>1</i><span><b>Pick stocks &amp; weights.</b> <span class="muted">Prices are onchain NAV feeds that update nearly 24/5 — even while Wall Street sleeps.</span></span></li>
+        <li><i>2</i><span><b>Get your investor card.</b> <span class="muted">Your mix reveals your personality — AI Maximalist, Diamond Hands and more.</span></span></li>
+        <li><i>3</i><span><b>Send the challenge.</b> <span class="muted">Your basket lives in the link. Friends race you from the same starting line.</span></span></li>
+      </ul>
+    </div>
+    <div class="hero-card">
+      <canvas id="exampleCard" class="card" width="1200" height="675" aria-label="Example investor card"></canvas>
+      <p class="card-hint" id="exampleHint">Example card · loading live onchain prices…</p>
+    </div>
+  </section>
+
+  <section id="builder" class="wrap builder">
+    <div>
+      <div class="sec-head">
+        <span class="kicker" id="buildKicker">Step 1</span>
+        <h2 id="buildTitle">Pick your stocks</h2>
+        <p id="buildSub"></p>
+      </div>
+      <div class="grid" id="picker"></div>
+    </div>
+    <aside>
+      <div class="panel">
+        <span class="kicker">Step 2</span>
+        <h2 style="font-size:24px">Your basket</h2>
+        <input class="name-input" id="bname" maxlength="28" placeholder="Name your basket (e.g. Moonshot 2030)" autocomplete="off">
+        <div class="persona" id="persona"></div>
+        <div class="holdings" id="holdings"></div>
+        <div class="wsum"><span id="wsumText"></span><button class="link" id="btnEqual" hidden>Equal weight</button></div>
+        <button class="btn primary xl" id="btnCreate" disabled>Create basket &amp; get my link</button>
+        <p class="hint">No wallet, no signup. Your basket lives in the link.</p>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div class="bar"><button class="btn primary xl" id="btnCreateM" disabled>Create basket &amp; get my link</button></div>
+
+<footer><div class="wrap">
+  <b style="color:var(--muted)">Basket Battle</b> is a game, not a brokerage. It never takes custody of funds and executes no trades. Prices are Chainlink total-return NAV reference values read directly from Base mainnet; the feeds behind them run 24/5 and hold the last close on weekends and holidays. Nothing here is investment advice. Coinbase Tokenized Stocks are offered only to eligible persons outside the US. Built for Stocks Maxxing Season.
+</div></footer>
+
+<canvas id="confetti"></canvas>
+<div class="toast" id="toast"></div>
+<noscript><p style="padding:24px">Basket Battle needs JavaScript to read prices from Base.</p></noscript>
+
+<script>
+(() => {
+"use strict";
+
+/* ===== 1. Static universe =====
+   Token + Chainlink NAV feed addresses come from docs.base.org "List Tokenized Stocks"
+   (page snapshot synced 2026-11-23). Stocks that get a feed later are picked up at
+   runtime from the public Tokenized Stocks API whenever that API is reachable. */
+const STOCKS = [
+  { s:"NVDAc",  n:"NVIDIA",    full:"NVIDIA Corporation",                     t:"0xb20000000000000000000078ee7ce2fE4908108C", f:"0x04689a41629776563E6822F76f2e57D148d28513", c:"#76B900", tags:["ai","chip","mag7"] },
+  { s:"AAPLc",  n:"Apple",     full:"Apple Inc.",                             t:"0xb200000000000000000000C2e324d24d7eEcd1fb", f:"0x787f13dEa48Db0897CbCDD985de77809D837F988", c:"#d7dbe0", tags:["mag7"] },
+  { s:"MSFTc",  n:"Microsoft", full:"Microsoft Corporation",                  t:"0xb200000000000000000000Ab99cFa739E253872B", f:"0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c", c:"#38bdf8", tags:["ai","mag7"] },
+  { s:"GOOGLc", n:"Alphabet",  full:"Alphabet Inc.",                          t:"0xb2000000000000000000002D0BA3164cc74f58B7", f:"0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2", c:"#4285F4", tags:["ai","mag7"] },
+  { s:"METAc",  n:"Meta",      full:"Meta Platforms Inc.",                    t:"0xb2000000000000000000008bC8786B856E61707C", f:"0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D", c:"#22a4ff", tags:["mag7"] },
+  { s:"AMZNc",  n:"Amazon",    full:"Amazon.com Inc.",                        t:"0xb200000000000000000000d9192b6B456483C2E8", f:"0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295", c:"#FF9900", tags:["mag7"] },
+  { s:"TSLAc",  n:"Tesla",     full:"Tesla Inc.",                             t:"0xb2000000000000000000001e800a7f5189430cD0", f:"0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4", c:"#E82127", tags:["ev"] },
+  { s:"SPCXc",  n:"SpaceX",    full:"Space Exploration Technologies Corp.",   t:"0xb2000000000000000000007b9fcbd005511aCBd5", f:"0x6A634B235903C4ad6376892180d6fF8612e3Fa68", c:"#005288", tags:["frontier"] },
+  { s:"ANTc",   n:"Anthropic", full:"Anthropic, PBC",                         t:"0xb20000000000000000000016e38FD364d271Ba28", f:"0xeEDc7412E991a3F2BD693eb2aC7fB0F27d4660dA", c:"#D97757", tags:["ai","frontier"] },
+  { s:"MSTRc",  n:"Strategy",  full:"Strategy Inc.",                          t:"0xb2000000000000000000004884b426556b92883d", f:"0xB3cE282CD188b35DA0E38D8Bc7d58e33173D202a", c:"#F7931A", tags:["crypto"] },
+  { s:"CRCLc",  n:"Circle",    full:"Circle Internet Group Inc.",             t:"0xB20000000000000000000019f6E7C675b73C2e4D", f:"0x0231cF2635D1E17bB5c2462cc7504Ba1fBd61f33", c:"#2775CA", tags:["crypto"] },
+  { s:"INTCc",  n:"Intel",     full:"Intel Corporation",                      t:"0xB2000000000000000000004AFF16039bA04bdFBc", f:"0xAB657C39bac0D5886250D70849e2E3E008F2EECB", c:"#0068B5", tags:["chip","turn"] },
+  { s:"SNDKc",  n:"SanDisk",   full:"Sandisk Corporation",                    t:"0xb200000000000000000000397293Cb8cda9a10c5", f:"0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA", c:"#E01B24", tags:["chip","turn"] },
+];
+const TOTAL_LISTED = 415;
+const EXTRA_COLORS = ["#a78bfa","#34d399","#f472b6","#fbbf24","#60a5fa","#fb7185","#2dd4bf","#c084fc"];
+const MC3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
+const RPCS = ["https://mainnet.base.org", "https://1rpc.io/base", "https://base.drpc.org", "https://base.meowrpc.com"];
+const API = "https://api.coinbase.com/v1/tokenized-stocks";
+const SEL = { latest:"0xfeaf968c", round:"0x9a6fc8f5", mul:"0xa60bf13d" }; // latestRoundData(), getRoundData(uint80), uiMultiplier()
+const MASK64n = (1n << 64n) - 1n;
+const PRE = 3600;   // minutes of pre-start history shown dimmed behind every chart
+
+const PERSONAS = {
+  diamond:  { e:"🙌", t:"Diamond Hands",              d:"One stock. Full conviction." },
+  frontier: { e:"🚀", t:"Frontier Hunter",            d:"You collect what Wall Street doesn't list yet." },
+  crypto:   { e:"₿",  t:"Crypto-Curious",             d:"Stablecoins and bitcoin treasuries in a stock basket." },
+  ai:       { e:"🤖", t:"AI Maximalist",              d:"If it isn't building AI, you aren't buying it." },
+  silicon:  { e:"💾", t:"Silicon Baron",              d:"Chips are the new oil." },
+  mag:      { e:"👑", t:"Magnificent Traditionalist", d:"The Magnificent 7, and proud of it." },
+  turn:     { e:"🎲", t:"Turnaround Gambler",         d:"You buy the turnaround before the turn." },
+  div:      { e:"💸", t:"Dividend Collector",         d:"You own the companies that pay you to wait." },
+  index:    { e:"🧊", t:"Index Impersonator",         d:"So diversified it's basically an ETF." },
+  ev:       { e:"⚡", t:"High Voltage",               d:"A basket with a battery pack." },
+  balanced: { e:"⚖️", t:"Balanced Builder",           d:"A little bit of everything." },
+};
+
+/* ===== 2. Helpers ===== */
+const $ = (q, r = document) => r.querySelector(q);
+const $$ = (q, r = document) => Array.from(r.querySelectorAll(q));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const FONT = 'Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
+const fmtUsd = p => "$" + Number(p).toLocaleString("en-US", { minimumFractionDigits:2, maximumFractionDigits:2 });
+const fmtPct = (v, sign = true) => (sign && v > 0 ? "+" : "") + Number(v).toFixed(2) + "%";
+const signCls = v => (v > 0.005 ? "up" : v < -0.005 ? "down" : "flat");
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
+const ink = c => (lum(c) > 0.6 ? "#0a0c12" : "#ffffff");
+const f2 = n => String(n).padStart(2, "0");
+const dtD = new Intl.DateTimeFormat("en-US", { timeZone:"UTC", month:"short", day:"numeric" });
+const dhm = ts => dtD.format(ts * 1000) + " " + f2(new Date(ts * 1000).getUTCHours()) + ":" + f2(new Date(ts * 1000).getUTCMinutes()) + " UTC";
+function span(a, b) { const s = Math.max(0, b - a); if (s < 3600) return Math.floor(s / 60) + "m"; if (s < 86400) return Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "m"; return Math.floor(s / 86400) + "d " + Math.floor(s % 86400 / 3600) + "h"; }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 2800); }
+
+/* ===== 2b. Logo: the tile with an outlined square inside =====
+   One set of shapes (a 64x64 box) feeds every copy of the mark: the header, the tab icon,
+   the home-screen icon, the footer, the empty basket and the shareable card. */
+const LOGO = { tile:"#2b5bff", glow:["#2b5bff", "#7c4dff"], rx:16, inner:[18, 18, 28, 9, 4.6] };   // inner square: x, y, size, radius, stroke
+/** Standalone SVG markup; `attrs` go on the root (class, id). */
+function logoSvg(size, attrs = "", glow = false) {
+  const [ix, iy, iw, ir, isw] = LOGO.inner;
+  const defs = glow ? `<defs><linearGradient id="logoTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${LOGO.glow[0]}"/><stop offset="1" stop-color="${LOGO.glow[1]}"/></linearGradient></defs>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" ${attrs} focusable="false" aria-hidden="true">${defs}<rect width="64" height="64" rx="${LOGO.rx}" fill="${glow ? "url(#logoTile)" : LOGO.tile}"/><rect x="${ix}" y="${iy}" width="${iw}" height="${iw}" rx="${ir}" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="${isw}"/></svg>`;
+}
+function drawLogo(x, px, py, s, glow = false) {
+  const [ix, iy, iw, ir, isw] = LOGO.inner, k = s / 64; x.save(); x.translate(px, py); x.scale(k, k);
+  if (glow) { const g = x.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, LOGO.glow[0]); g.addColorStop(1, LOGO.glow[1]); x.fillStyle = g; } else x.fillStyle = LOGO.tile;
+  rr(x, 0, 0, 64, 64, LOGO.rx); x.fill();
+  x.strokeStyle = "rgba(255,255,255,.92)"; x.lineWidth = isw; x.lineJoin = "round"; rr(x, ix, iy, iw, iw, ir); x.stroke();
+  x.restore();
+}
+function logoPng(size) { const c = document.createElement("canvas"); c.width = c.height = size; drawLogo(c.getContext("2d"), 0, 0, size); return c.toDataURL("image/png"); }
+/** Tab icon and home-screen icon. Safari cannot draw SVG tab icons, so it gets the PNG. */
+function installIcons() {
+  const put = (rel, href, type) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (type) l.type = type; document.head.appendChild(l); };
+  const png = logoPng(180), safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  put("icon", safari ? png : "data:image/svg+xml," + encodeURIComponent(logoSvg(64)), safari ? "image/png" : "image/svg+xml");
+  put("apple-touch-icon", png);
+}
+
+/* ===== 3. State ===== */
+const S = {
+  stocks: STOCKS.map(o => ({ ...o, core:true, price:null, updated:0, roundId:null, mul:1, rm:new Map(), rounds:[], kmin:Infinity, kmax:0, fetched:0, d24:null, dirty:false })),
+  picked: new Map(),   // symbol -> raw weight (0..100)
+  challenge: null,     // basket (internal form) that I am answering
+  view: null,          // { mine:boolean, a:basket, b:basket|null }
+  series: null, ready: false, fresh: 0, busy: false, counted: false,
+};
+const stock = s => S.stocks.find(x => x.s === s) || S.stocks.find(x => x.s.toUpperCase() === String(s).toUpperCase());
+function personaOf(h) {
+  const sum = tag => h.filter(x => stock(x.s) && stock(x.s).tags.includes(tag)).reduce((a, x) => a + x.w, 0);
+  const top = Math.max(...h.map(x => x.w));
+  if (h.length === 1 || top >= 0.6) return "diamond";
+  if (sum("frontier") >= 0.5) return "frontier";
+  if (sum("crypto") >= 0.5) return "crypto";
+  if (sum("ai") >= 0.6) return "ai";
+  if (sum("chip") >= 0.5) return "silicon";
+  if (h.every(x => stock(x.s).tags.includes("mag7"))) return "mag";
+  if (sum("turn") >= 0.5) return "turn";
+  if (h.filter(x => stock(x.s).mul > 1 && stock(x.s).mul < 1.5).reduce((a, x) => a + x.w, 0) >= 0.5) return "div";
+  if (h.length >= 6 && top <= 0.2) return "index";
+  if (sum("ev") >= 0.4) return "ev";
+  return "balanced";
+}
+
+/* ===== 4. Link encoding (the basket lives in the URL, no server) ===== */
+const b64e = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const b64d = str => { const s = atob(str.replace(/-/g, "+").replace(/_/g, "/")); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; };
+const toHash = o => "#/b/" + b64e(new TextEncoder().encode(JSON.stringify(o)));
+function fromHash() {
+  const m = location.hash.match(/^#\/b\/([A-Za-z0-9\-_]+)/); if (!m) return null;
+  try { const p = JSON.parse(new TextDecoder().decode(b64d(m[1]))); if (p && p.v === 1 && Array.isArray(p.h) && p.h.length && Number(p.t) > 0) return p; } catch (e) {}
+  return null;
+}
+function basketFromPayload(p) {
+  const h = p.h.map(x => Array.isArray(x) ? { s:String(x[0]), w:Number(x[1]) / 10000, start:Number(x[2]) / 1e8 } : null).filter(x => x && stock(x.s) && x.w > 0 && x.start > 0);
+  const tw = h.reduce((a, x) => a + x.w, 0); h.forEach(x => x.w /= tw || 1);
+  return { name:String(p.n || "Untitled basket").slice(0, 28), t:Number(p.t), h };
+}
+const payloadOf = (b, extra) => Object.assign({ v:1, n:b.name, t:b.t, h:b.h.map(x => [x.s, Math.round(x.w * 10000), Math.round(x.start * 1e8)]) }, extra || {});
+const appUrl = hash => location.href.split("#")[0] + hash;
+const isLocal = () => location.protocol === "file:";
+
+/* ===== 5. Chain access (Multicall3 -> Chainlink NAV feeds + B20 tokens on Base) ===== */
+const h32 = n => BigInt(n).toString(16).padStart(64, "0");
+function encMc(calls) {
+  const n = calls.length; let offs = "", bodies = ""; let pos = 32 * n;
+  for (const c of calls) {
+    const d = c.data.startsWith("0x") ? c.data.slice(2) : c.data;
+    const bytes = d.length / 2, padded = Math.ceil(bytes / 32) * 32;
+    offs += h32(pos);
+    bodies += c.to.toLowerCase().replace(/^0x/, "").padStart(64, "0") + h32(1) + h32(0x60) + h32(bytes) + d + "00".repeat(padded - bytes);
+    pos += 96 + 32 + padded;
+  }
+  return "0x82ad56cb" + h32(0x20) + h32(n) + offs + bodies;
+}
+function decMc(hex) {
+  const h = hex.startsWith("0x") ? hex.slice(2) : hex;
+  const W = i => h.substr(i * 64, 64), N = w => BigInt("0x" + (w || "0"));
+  const n = Number(N(W(1))), out = [];
+  for (let i = 0; i < n; i++) {
+    const tup = 2 + Number(N(W(2 + i))) / 32;
+    const roff = tup + Number(N(W(tup + 1))) / 32, len = Number(N(W(roff)));
+    out.push({ ok:N(W(tup)) === 1n, data:"0x" + h.substr((roff + 1) * 64, len * 2) });
+  }
+  return out;
+}
+function parseRound(data) {
+  const h = data.slice(2); if (h.length < 320) return null;
+  const N = i => BigInt("0x" + h.substr(i * 64, 64));
+  return { id:N(0), answer:N(1), startedAt:Number(N(2)), updatedAt:Number(N(3)) };
+}
+class Chain {
+  constructor() { this.urls = RPCS.slice(); this.i = 0; }
+  async rpc(method, params, tries = 5) {
+    let last;
+    for (let t = 0; t < tries; t++) {
+      const url = this.urls[this.i];
+      try {
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000);
+        const res = await fetch(url, { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify({ jsonrpc:"2.0", id:1, method, params }), signal:ctl.signal });
+        clearTimeout(tm);
+        const j = await res.json();
+        if (j.error) { const e = new Error(j.error.message || "rpc error"); e.code = j.error.code; throw e; }
+        return j.result;
+      } catch (e) {
+        last = e;
+        if (e && e.code === -32007) { await sleep(700 * (t + 1)); continue; }   // rate limited: stay on this endpoint
+        if (e && [3, -32000, -32602, -32603].includes(e.code)) throw e;          // the node rejected this call itself: another node will say the same
+        this.i = (this.i + 1) % this.urls.length; await sleep(200);            // network problem: try the next endpoint
+      }
+    }
+    throw last || new Error("No RPC reachable");
+  }
+  async mc(calls) { return decMc(await this.rpc("eth_call", [{ to:MC3, data:encMc(calls) }, "latest"])); }
+}
+const chain = new Chain();
+
+/* ===== 6. Rounds: per-stock NAV history straight from the feed ===== */
+function addRound(s, p) {
+  const k = Number(p.id & MASK64n); if (!Number.isFinite(k)) return;
+  s.rm.set(k, { k, t:p.updatedAt, p:Number(p.answer) / 1e8 });
+  if (k < s.kmin) s.kmin = k; if (k > s.kmax) s.kmax = k; s.dirty = true;
+}
+function roundsOf(s) {
+  if (s.dirty) { s.rounds = Array.from(s.rm.values()).sort((a, b) => a.t - b.t || a.k - b.k); s.dirty = false; }
+  return s.rounds;
+}
+async function fetchRange(s, phase, lo, hi) {
+  const calls = [];
+  for (let j = hi; j >= lo; j--) calls.push({ to:s.f, data:SEL.round + h32(phase + BigInt(j)) });
+  const res = await chain.mc(calls);
+  for (const r of res) { if (!r.ok) continue; const p = parseRound(r.data); if (p && p.updatedAt > 0 && p.answer > 0n) addRound(s, p); }
+  s.fetched += calls.length;
+}
+/** Makes sure `s` holds every round from `startTs` until now (capped). */
+async function ensureHistory(s, startTs, cap = 1500) {
+  if (!s.roundId) return;
+  const phase = s.roundId & ~MASK64n, latest = Number(s.roundId & MASK64n);
+  if (!s.rm.size) await fetchRange(s, phase, Math.max(1, latest - 59), latest);
+  else if (latest > s.kmax) await fetchRange(s, phase, Math.max(s.kmax + 1, latest - 399), latest);
+  for (const size of [200, 500, 740]) {
+    const R = roundsOf(s);
+    if (s.kmin <= 1 || !R.length || R[0].t <= startTs || s.fetched >= cap) break;
+    await fetchRange(s, phase, Math.max(1, s.kmin - size), s.kmin - 1);
+  }
+}
+function priceAt(s, ts) {
+  const R = roundsOf(s); let lo = 0, hi = R.length - 1, ans = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (R[mid].t <= ts) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  return ans >= 0 ? R[ans].p : null;
+}
+
+/* ===== 7. Loaders ===== */
+const applySnapshot = (s, a, m) => {
+  if (a && a.ok) { const r = parseRound(a.data); if (r && r.updatedAt > 0 && r.answer > 0n) { s.price = Number(r.answer) / 1e8; s.updated = r.updatedAt; s.roundId = r.id; } }
+  if (m && m.ok && m.data.length >= 66) { try { s.mul = Number(BigInt("0x" + m.data.slice(2, 66))) / 1e18; } catch (e) {} }
+  if (s.price != null) S.fresh = Math.max(S.fresh, s.updated);
+};
+/** Latest NAV round + dividend multiplier for every stock. The 13 baked stocks travel in one call; stocks discovered at runtime travel in their own chunks so one odd token can never break the rest. */
+async function loadSnapshot() {
+  const core = S.stocks.filter(s => s.core), extra = S.stocks.filter(s => !s.core), calls = [];
+  S.fresh = 0;
+  core.forEach(s => { calls.push({ to:s.f, data:SEL.latest }, { to:s.t, data:SEL.mul }); });
+  const extraJob = (async () => {
+    for (let i = 0; i < extra.length; i += 10) {
+      const part = extra.slice(i, i + 10), cs = part.flatMap(s => [{ to:s.f, data:SEL.latest }, { to:s.t, data:SEL.mul }]);
+      try { const r = await chain.mc(cs); part.forEach((s, j) => applySnapshot(s, r[2 * j], r[2 * j + 1])); }
+      catch (e) { await Promise.all(part.map(async s => { try { const r = await chain.mc([{ to:s.f, data:SEL.latest }, { to:s.t, data:SEL.mul }]); applySnapshot(s, r[0], r[1]); } catch (e2) {} })); }
+    }
+  })();
+  const res = await chain.mc(calls);
+  core.forEach((s, i) => applySnapshot(s, res[2 * i], res[2 * i + 1]));
+  await extraJob;
+  S.ready = true;
+}
+/** True once `s` holds every round of the 24h that ends at its newest one. */
+const covers24 = s => { const R = roundsOf(s); return R.length > 1 && R[0].t <= s.updated - 86400 + 120; };
+/** The 24h move is measured back from `s`'s newest round, not from the wall clock: on a weekend "24h ago" would be the same frozen print as "now". */
+function measure24(s) { const base = priceAt(s, s.updated - 86400) ?? (roundsOf(s)[0] || {}).p; if (base && s.price != null) s.d24 = s.price / base - 1; }
+const ingest24 = (s, res, from, n) => {
+  for (let c = 0; c < n; c++) { const r = res[from + c]; if (r && r.ok) { const p = parseRound(r.data); if (p && p.updatedAt > 0 && p.answer > 0n) addRound(s, p); } }
+  s.fetched += n;
+  measure24(s);
+};
+const historyCalls = (s, n) => { const k = Number(s.roundId & MASK64n), ph = s.roundId & ~MASK64n, out = []; for (let j = k; j > k - n; j--) out.push({ to:s.f, data:SEL.round + h32(ph + BigInt(j)) }); return out; };
+/** Last-24h move + sparkline for every stock that does not have one yet. Idempotent. */
+async function load24h() {
+  const todo = S.stocks.filter(s => s.roundId && s.d24 == null), groups = [];
+  for (let i = 0; i < todo.length; i += 5) groups.push(todo.slice(i, i + 5));
+  await Promise.all(groups.map(async g => {
+    const plan = g.map(s => { const n = Math.min(130, Number(s.roundId & MASK64n)); return [s, n, historyCalls(s, n)]; });
+    let res;
+    try { res = await chain.mc(plan.flatMap(p => p[2])); } catch (e) { res = null; }
+    if (res) { let idx = 0; plan.forEach(([s, n, cs]) => { ingest24(s, res, idx, n); idx += cs.length; }); }
+    // one odd feed must not hide the others: retry each stock on its own
+    else await Promise.all(plan.map(async ([s, n, cs]) => { try { ingest24(s, await chain.mc(cs), 0, n); } catch (e) {} }));
+    // busy feeds print hundreds of rounds a day: reach further back until the window is a real 24h
+    await Promise.all(plan.map(async ([s]) => { if (covers24(s)) return; try { await ensureHistory(s, s.updated - 86400, 900); } catch (e) {} measure24(s); }));
+  }));
+}
+const shortName = n => String(n).replace(/,?\s+(Inc\.?|Corporation|Corp\.?|Company|Co\.?|Group|Holdings|Platforms|Technologies|PBC|plc|Ltd\.?)\s*$/i, "").replace(/,$/, "").trim().slice(0, 18) || String(n).slice(0, 18);
+/** Picks up stocks that got an onchain price feed after the baked snapshot. Best effort: the API is not reachable everywhere. */
+async function tryRefreshUniverse() {
+  try {
+    const r = await fetch(API + "/nav-feeds", { signal:AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+    if (!r.ok) return 0;
+    const nf = (await r.json()).nav_feeds || [];
+    const known = new Set(S.stocks.map(s => s.t.toLowerCase()));
+    const fresh = nf.filter(e => e && e.nav_feed_address && !known.has(String(e.contract_address).toLowerCase()));
+    if (!fresh.length) return 0;
+    const r2 = await fetch(API + "?page_size=500&include_zero_supply=false", { signal:AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+    if (!r2.ok) return 0;
+    const meta = new Map(((await r2.json()).tokens || []).map(t => [String(t.contract_address).toLowerCase(), t]));
+    let added = 0;
+    fresh.forEach((e, i) => { const m = meta.get(String(e.contract_address).toLowerCase()); if (!m || !m.symbol) return; added++; S.stocks.push({ ...STOCKS[0], core:false, s:String(m.symbol), n:shortName(m.name), full:String(m.name || ""), t:e.contract_address, f:e.nav_feed_address, c:EXTRA_COLORS[i % EXTRA_COLORS.length], tags:["new"], price:null, updated:0, roundId:null, mul:1, rm:new Map(), rounds:[], kmin:Infinity, kmax:0, fetched:0, d24:null, dirty:false }); });
+    if (!added) return 0;
+    buildStatic(); renderBasket(); updateTiles();
+    $("#buildSub").textContent = buildSubText();
+    try { await loadSnapshot(); updateTiles(); } catch (e) {}
+    return added;
+  } catch (e) { return 0; }
+}
+
+/* ===== 8. Series & chart ===== */
+function computeSeries(baskets, startTs, fromTs) {
+  // Values are indexed to 100% at `startTs`. When `fromTs` < `startTs`, the earlier
+  // points show how the same mix traded before the start (same onchain rounds).
+  fromTs = fromTs == null ? startTs : fromTs;
+  const seen = new Set(), list = [];
+  for (const b of baskets) for (const h of b.h) { const s = stock(h.s); if (s && !seen.has(s.s)) { seen.add(s.s); list.push(s); } }
+  const times = [fromTs, startTs];
+  for (const s of list) for (const r of roundsOf(s)) if (r.t > fromTs) times.push(r.t);
+  times.sort((a, b) => a - b);
+  const T = []; for (const t of times) if (T[T.length - 1] !== t) T.push(t);
+  const acc = baskets.map(b => b.h.map(h => { const s = stock(h.s), R = s ? roundsOf(s) : []; let i = -1; while (i + 1 < R.length && R[i + 1].t <= fromTs) i++; return { R, w:h.w, start:h.start, i }; }));
+  const series = baskets.map(() => new Array(T.length));
+  for (let n = 0; n < T.length; n++) {
+    const t = T[n];
+    for (let bi = 0; bi < acc.length; bi++) {
+      let v = 0;
+      for (const h of acc[bi]) { while (h.i + 1 < h.R.length && h.R[h.i + 1].t <= t) h.i++; v += h.w * (h.i >= 0 ? h.R[h.i].p : h.start) / h.start; }
+      series[bi][n] = v;
+    }
+  }
+  return { T, series };
+}
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+function rr(x, px, py, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(px, py, w, h, r); else { x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); } }
+const utcHM = t => f2(new Date(t * 1000).getUTCHours()) + ":" + f2(new Date(t * 1000).getUTCMinutes());
+const xLabel = (t, sp) => sp > 172800 ? dtD.format(t * 1000) : sp > 7200 ? dtD.format(t * 1000) + " " + utcHM(t) : utcHM(t);
+function drawChart(cv, T, series, colors, labels, startTs) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 600, H = cv.clientHeight || 280;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const n = T.length; if (n < 1) return;
+  const pct = series.map(s => s.map(v => (v - 1) * 100));
+  let lo = Infinity, hi = -Infinity;
+  for (const s of pct) for (const v of s) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!isFinite(lo)) { lo = -1; hi = 1; }
+  if (hi - lo < 0.2) { const m = (hi + lo) / 2; lo = m - 0.1; hi = m + 0.1; }
+  const padY = (hi - lo) * 0.16; lo -= padY; hi += padY;
+  const pl = 8, pr = 72, pt = 16, pb = 26, t0 = T[0], t1 = Math.max(T[n - 1], t0 + 1);
+  const X = t => pl + (W - pl - pr) * (t - t0) / (t1 - t0), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  x.font = "12px " + FONT; x.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); x.strokeStyle = "rgba(255,255,255,.065)"; x.lineWidth = 1; x.beginPath(); x.moveTo(pl, y); x.lineTo(W - pr, y); x.stroke(); x.fillStyle = "#7d8499"; x.textAlign = "left"; x.fillText((v > 0 ? "+" : "") + v.toFixed(2) + "%", W - pr + 8, y); }
+  if (lo < 0 && hi > 0) { x.setLineDash([4, 5]); x.strokeStyle = "rgba(255,255,255,.22)"; x.beginPath(); x.moveTo(pl, Y(0)); x.lineTo(W - pr, Y(0)); x.stroke(); x.setLineDash([]); }
+  x.fillStyle = "#7d8499"; x.textAlign = "center"; x.textBaseline = "alphabetic";
+  const sp = t1 - t0;
+  for (let i = 0; i <= 3; i++) { const t = t0 + sp * i / 3; x.fillText(xLabel(t, sp), Math.min(Math.max(X(t), 34), W - pr - 34), H - 8); }
+  let s0 = startTs == null ? 0 : T.findIndex(t => t >= startTs); if (s0 < 0) s0 = 0;
+  const step = Math.max(1, Math.ceil(n / 1400));
+  series.forEach((s, si) => {
+    // before the start: same mix, same rounds, dimmed
+    if (s0 > 1) {
+      x.save(); x.globalAlpha = .32; x.beginPath();
+      for (let i = 0; i <= s0; i++) { const px = X(T[i]), py = Y(pct[si][i]); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); }
+      x.strokeStyle = colors[si]; x.lineWidth = 1.6; x.lineJoin = "round"; x.stroke(); x.restore();
+    }
+    x.beginPath();
+    for (let i = s0; i < n; i += step) { const px = X(T[i]), py = Y(pct[si][i]); if (i === s0) x.moveTo(px, py); else x.lineTo(px, py); }
+    x.lineTo(X(T[n - 1]), Y(pct[si][n - 1]));
+    x.strokeStyle = colors[si]; x.lineWidth = 2.5; x.lineJoin = "round"; x.lineCap = "round"; x.stroke();
+    if (si === 0) { x.lineTo(X(T[n - 1]), H - pb); x.lineTo(X(T[s0]), H - pb); x.closePath(); const g = x.createLinearGradient(0, pt, 0, H - pb); g.addColorStop(0, hexA(colors[0], .2)); g.addColorStop(1, hexA(colors[0], 0)); x.fillStyle = g; x.fill(); }
+  });
+  if (s0 > 0) {   // the starting line
+    const sx = X(T[s0]);
+    x.setLineDash([3, 4]); x.strokeStyle = "rgba(255,255,255,.3)"; x.beginPath(); x.moveTo(sx, pt); x.lineTo(sx, H - pb); x.stroke(); x.setLineDash([]);
+    x.fillStyle = "#fff"; x.beginPath(); x.arc(sx, Y(0), 3.5, 0, Math.PI * 2); x.fill();
+  }
+  const ends = pct.map((s, si) => ({ si, y:Y(s[n - 1]), v:s[n - 1] })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 24) ends[i].y = ends[i - 1].y + 24;
+  x.font = "700 12px " + FONT; x.textBaseline = "middle";
+  for (const e of ends) { const txt = fmtPct(e.v), w = Math.max(x.measureText(txt).width + 14, pr - 8); x.fillStyle = colors[e.si]; rr(x, W - pr + 4, e.y - 11, w, 22, 11); x.fill(); x.fillStyle = "#06070b"; x.textAlign = "center"; x.fillText(txt, W - pr + 4 + w / 2, e.y + 1); }
+  cv._c = { T, pct, labels, t0, t1, pl, pr, W };
+}
+function bindChartHover(cv) {
+  const wrap = cv.parentElement, tip = $(".tip", wrap), guide = $(".guide", wrap);
+  cv.onpointermove = e => {
+    const c = cv._c; if (!c) return;
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left;
+    let lo = 0, hi = c.T.length - 1; const t = c.t0 + (px - c.pl) / (c.W - c.pl - c.pr) * (c.t1 - c.t0);
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (c.T[mid] < t) lo = mid + 1; else hi = mid; }
+    const i = lo, xr = c.pl + (c.W - c.pl - c.pr) * (c.T[i] - c.t0) / (c.t1 - c.t0);
+    guide.style.left = xr + "px"; guide.hidden = false; tip.hidden = false;
+    tip.innerHTML = `<div class="muted small" style="margin-bottom:3px">${dhm(c.T[i])}</div>` + c.pct.map((s, si) => `<div class="row"><span>${esc(c.labels[si])}</span><b class="${signCls(s[i])}">${fmtPct(s[i])}</b></div>`).join("");
+    const tw = tip.offsetWidth; tip.style.left = Math.min(Math.max(xr, tw / 2 + 4), c.W - tw / 2 - 4) + "px";
+  };
+  cv.onpointerleave = () => { tip.hidden = true; guide.hidden = true; };
+}
+
+/* ===== 9. Card (shareable image, drawn on canvas) ===== */
+function glow(x, cx, cy, r, color) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 1200, 675); }
+function fit(x, text, weight, size, maxW, min = 20) { let s = size; do { x.font = `${weight} ${s}px ${FONT}`; if (x.measureText(text).width <= maxW) break; s -= 2; } while (s > min); }
+function avatar(x, cx, cy, r, c, letter) { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.fillStyle = ink(c); x.textAlign = "center"; x.textBaseline = "middle"; x.font = `800 ${Math.round(r * 1.15)}px ${FONT}`; x.fillText(letter, cx, cy + 1); }
+function badgesOf(h) {
+  const out = [], dv = h.filter(x => stock(x.s) && stock(x.s).mul > 1 && stock(x.s).mul < 1.5).length, sp = h.filter(x => stock(x.s) && (stock(x.s).mul >= 1.5 || stock(x.s).mul < 1)).length;
+  if (dv) out.push(`💸 ${dv} reinvest${dv > 1 ? "" : "s"} dividends`);
+  if (sp) out.push("🔁 split-adjusted");
+  return out;
+}
+/** m = { b, opp|null, ret, oppRet, since, foot } — returns are in percent. */
+function drawCard(cv, m) {
+  const W = 1200, H = 675; cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0c1020"); g.addColorStop(1, "#07080c"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  glow(x, 1010, 40, 560, "rgba(43,91,255,.42)"); glow(x, 90, 640, 520, "rgba(124,77,255,.26)");
+  x.strokeStyle = "rgba(255,255,255,.035)"; x.lineWidth = 1;
+  for (let i = 0; i <= W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let i = 0; i <= H; i += 60) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
+  drawLogo(x, 56, 44, 34);
+  x.textAlign = "left"; x.textBaseline = "middle";
+  x.fillStyle = "#f3f5f9"; x.font = `800 24px ${FONT}`; x.fillText("Basket Battle", 104, 62);
+  x.fillStyle = "#8f96ab"; x.font = `600 17px ${FONT}`; x.fillText("on Base", 280, 63);
+
+  const side = (b, ret, px, py, nameSize, retSize, barW) => {
+    const p = PERSONAS[personaOf(b.h)];
+    x.textAlign = "left"; x.textBaseline = "middle";
+    x.fillStyle = "#8f96ab"; x.font = `700 16px ${FONT}`; x.fillText(m.since, px, py);
+    fit(x, b.name, 800, nameSize, barW, 26); x.fillStyle = "#f3f5f9"; x.fillText(b.name, px, py + 26 + nameSize * 0.62);
+    x.font = `800 ${retSize}px ${FONT}`; x.fillStyle = ret == null ? "#f3f5f9" : ret > 0.005 ? "#1fce8b" : ret < -0.005 ? "#ff5b66" : "#f3f5f9";
+    x.fillText(ret == null ? "…" : fmtPct(ret), px, py + 62 + nameSize + retSize * 0.62);
+    let right = px + barW; const by = py + 100 + nameSize + retSize;
+    x.font = `700 15px ${FONT}`;
+    for (const t of [`${p.e} ${p.t}`, ...badgesOf(b.h)]) {
+      const w = x.measureText(t).width + 24; if (right - w < px) break;
+      x.fillStyle = "rgba(255,255,255,.07)"; rr(x, right - w, by, w, 30, 15); x.fill();
+      x.fillStyle = "#c8cede"; x.fillText(t, right - w + 12, by + 16); right -= w + 10;
+    }
+  };
+  const rows = (b, px, py, wd) => {
+    const n = b.h.length, rh = n <= 6 ? 62 : Math.floor((598 - py) / n), compact = rh < 56;
+    b.h.forEach((hh, i) => {
+      const s = stock(hh.s), y = py + i * rh, r = compact ? Math.min(15, rh * 0.38) : 18;
+      avatar(x, px + r, y + (compact ? rh * 0.48 : 18), r, s.c, s.s[0]);
+      x.textAlign = "left"; x.textBaseline = "alphabetic";
+      const fs = compact ? 17 : 19;
+      x.fillStyle = "#f3f5f9"; x.font = `700 ${fs}px ${FONT}`; x.fillText(s.s, px + r * 2 + 12, y + (compact ? rh * 0.5 + 6 : 17));
+      if (!compact) { x.fillStyle = "#8f96ab"; x.font = `500 15px ${FONT}`; x.fillText(s.n, px + 48, y + 37); }
+      x.fillStyle = "#f3f5f9"; x.font = `800 ${fs}px ${FONT}`; x.textAlign = "right"; x.fillText(Math.round(hh.w * 100) + "%", px + wd, y + (compact ? rh * 0.5 + 6 : 19));
+      const by = y + (compact ? rh - 5 : 44), bh = compact ? 3 : 4;
+      x.fillStyle = "rgba(255,255,255,.08)"; rr(x, px, by, wd, bh, 2); x.fill();
+      x.fillStyle = s.c; rr(x, px, by, Math.max(4, wd * hh.w), bh, 2); x.fill();
+    });
+  };
+  const chips = (b, px, py, maxW) => {
+    let cx = px, cy = py; x.font = `700 15px ${FONT}`;
+    for (const hh of b.h) {
+      const s = stock(hh.s), label = `${s.s} ${Math.round(hh.w * 100)}%`, w = x.measureText(label).width + 38;
+      if (cx + w > px + maxW) { cx = px; cy += 33; }
+      x.fillStyle = "rgba(255,255,255,.06)"; rr(x, cx, cy, w, 27, 14); x.fill();
+      avatar(x, cx + 15, cy + 14, 10, s.c, s.s[0]);
+      x.fillStyle = "#e6e9f0"; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(label, cx + 29, cy + 14);
+      cx += w + 8;
+    }
+  };
+  x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = "#8f96ab"; x.font = `600 17px ${FONT}`;
+  if (m.opp) {
+    side(m.b, m.ret, 56, 150, 52, 84, 470);
+    side(m.opp, m.oppRet, 674, 150, 52, 84, 470);
+    chips(m.b, 56, 462, 470); chips(m.opp, 674, 462, 470);
+    x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#5d6478"; x.font = `800 22px ${FONT}`; x.fillText("VS", 600, 250);
+    const win = m.ret == null || m.oppRet == null ? null : Math.abs(m.ret - m.oppRet) < 0.005 ? null : m.ret > m.oppRet ? "a" : "b";
+    if (win) { x.font = "30px sans-serif"; x.fillText("👑", win === "a" ? 496 : 1114, 150); }
+    x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = "#f3f5f9"; x.font = `700 24px ${FONT}`; x.fillText(m.foot, 56, H - 34);
+    if (m.host) { x.textAlign = "right"; x.fillStyle = "#5d6478"; x.font = `600 16px ${FONT}`; x.fillText(m.host, W - 56, H - 34); }
+  } else {
+    side(m.b, m.ret, 56, 150, 62, 104, 520);
+    x.fillStyle = "#5d6478"; x.font = `700 14px ${FONT}`; x.fillText("HOLDINGS · ONCHAIN NAV", 660, 150);
+    rows(m.b, 660, 172, 484);
+    x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = "#f3f5f9"; x.font = `700 24px ${FONT}`; x.fillText(m.foot, 56, H - 34);
+    if (m.host) { x.textAlign = "right"; x.fillStyle = "#5d6478"; x.font = `600 16px ${FONT}`; x.fillText(m.host, W - 56, H - 34); }
+  }
+}
+
+/* ===== 10. UI: static parts ===== */
+const buildSubText = () => `${S.stocks.length} stocks have a live onchain price feed today — of ${TOTAL_LISTED} US stocks tokenized on Base. Prices are Chainlink NAV values read directly from Base. No wallet needed.`;
+function buildStatic() {
+  $("#tape").innerHTML = ["a", "b"].map(k => S.stocks.map(s => `<span class="tp"><i class="av sm" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i><b>${esc(s.s)}</b><span id="tp-${k}-${s.s}">…</span></span>`).join("")).join("");
+  $("#picker").innerHTML = S.stocks.map(s => `<button class="tile" id="tile-${s.s}" data-s="${s.s}" aria-pressed="false"><span class="wchip" id="wc-${s.s}"></span><i class="av" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i><span class="tk"><b>${esc(s.s)}</b><small title="${esc(s.full)}">${esc(s.n)}</small></span><span class="px"><b id="px-${s.s}">…</b><small class="chg" id="chg-${s.s}">24h …</small></span><canvas class="spark" id="sp-${s.s}" width="240" height="60"></canvas></button>`).join("");
+  $$("#picker .tile").forEach(t => t.addEventListener("click", () => togglePick(t.dataset.s)));
+  $("#buildSub").textContent = buildSubText();
+}
+function spark(cv, s) {
+  if (!cv) return;
+  const R = roundsOf(s), end = s.updated || Date.now() / 1000, pts = R.filter(r => r.t >= end - 86400 && r.t <= end);
+  if (pts.length < 2) return;
+  const dpr = 2, W = cv.width / dpr, H = cv.height / dpr, x = cv.getContext("2d");
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  let lo = Infinity, hi = -Infinity; for (const p of pts) { lo = Math.min(lo, p.p); hi = Math.max(hi, p.p); }
+  const t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + 1), up = pts[pts.length - 1].p >= pts[0].p;
+  x.beginPath(); pts.forEach((p, i) => { const px = (p.t - t0) / (t1 - t0) * (W - 4) + 2, py = 3 + (H - 6) * (1 - (p.p - lo) / Math.max(1e-9, hi - lo)); if (i) x.lineTo(px, py); else x.moveTo(px, py); });
+  x.strokeStyle = up ? "#1fce8b" : "#ff5b66"; x.lineWidth = 1.6; x.lineJoin = "round"; x.stroke();
+}
+function updateTiles() {
+  for (const s of S.stocks) {
+    const on = S.picked.has(s.s), t = $(`#tile-${s.s}`); if (!t) continue;
+    // a stock discovered at runtime stays hidden until its onchain feed actually answers
+    const hidden = S.ready && !s.core && s.price == null;
+    t.hidden = hidden;
+    for (const k of ["a", "b"]) { const e = $(`#tp-${k}-${s.s}`); if (e) e.hidden = hidden; }
+    if (hidden) continue;
+    if (s.d24 != null && covers24(s)) measure24(s);   // prices keep moving after load: keep the 24h move honest
+    t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on));
+    $(`#px-${s.s}`, t).textContent = s.price != null ? fmtUsd(s.price) : "–";
+    const c = $(`#chg-${s.s}`, t);
+    if (s.d24 != null) { c.textContent = fmtPct(s.d24 * 100) + " 24h"; c.className = "chg " + signCls(s.d24 * 100); } else { c.textContent = "24h …"; c.className = "chg flat"; }
+    spark($(`#sp-${s.s}`, t), s);
+    for (const k of ["a", "b"]) { const e = $(`#tp-${k}-${s.s}`); if (e) e.innerHTML = s.price != null ? `${fmtUsd(s.price)} <span class="chg ${s.d24 == null ? "flat" : signCls(s.d24 * 100)}">${s.d24 == null ? "" : fmtPct(s.d24 * 100)}</span>` : "…"; }
+  }
+}
+/* The feeds run 24/5: they update nearly round the clock from Sunday 20:00 to Friday 20:00 New York
+   time, then hold their last close (and on holidays). The pill follows that calendar, not the age of the
+   newest round — a quiet stock can go hours between updates while the market is wide open. */
+const NY_FMT = (() => { try { return new Intl.DateTimeFormat("en-US", { timeZone:"America/New_York", weekday:"short", hour:"numeric", minute:"numeric", hourCycle:"h23" }); } catch (e) { return null; } })();
+const DOW = { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 }, WEEK_MIN = 7 * 1440;
+const WEEK_OPEN = 20 * 60, WEEK_CLOSE = 5 * 1440 + 20 * 60;   // minutes since Sunday, New York time
+/** Minutes since Sunday 00:00 in New York. */
+function nyMinute(ms) {
+  if (NY_FMT) { const p = {}; for (const q of NY_FMT.formatToParts(new Date(ms))) p[q.type] = q.value; return DOW[p.weekday] * 1440 + Number(p.hour) % 24 * 60 + Number(p.minute); }
+  const d = new Date(ms); return (d.getUTCDay() * 1440 + d.getUTCHours() * 60 + d.getUTCMinutes() - 300 + WEEK_MIN) % WEEK_MIN;   // no time-zone data: assume Eastern standard time
+}
+/** null while the feeds are running; otherwise the moment (ms) they reopen. */
+const reopenAt = ms => { const m = nyMinute(ms); return m >= WEEK_OPEN && m < WEEK_CLOSE ? null : ms + (m < WEEK_OPEN ? WEEK_OPEN - m : WEEK_MIN - m + WEEK_OPEN) * 60000; };
+const reopenLabel = ms => new Date(ms).toLocaleString("en-US", { timeZone:"UTC", weekday:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23" }) + " UTC";
+/** "connecting" | "live" | "closed". Inside the 24/5 window a holiday and a feed outage both look like a close: nothing moves for hours. */
+function feedState() {
+  if (!S.ready) return "connecting";
+  const now = Date.now();
+  return reopenAt(now) == null && S.fresh && now / 1000 - S.fresh < 6 * 3600 ? "live" : "closed";
+}
+const isLive = () => feedState() === "live";
+function netStatus() {
+  const st = feedState(); if (st === "connecting") return;
+  const p = $("#netStatus"), re = reopenAt(Date.now()), narrow = innerWidth < 760;
+  p.className = "pill " + (st === "live" ? "ok" : "closed");
+  $("span:last-child", p).textContent = st === "live" ? (narrow ? "Live · 24/5" : "Feeds live · onchain prices 24/5") : narrow ? "Market closed" : "Market closed" + (re ? " · reopens " + reopenLabel(re) : " · holding last close");
+}
+function togglePick(sym) { if (S.picked.has(sym)) S.picked.delete(sym); else S.picked.set(sym, 10); renderBasket(); updateTiles(); }
+function norm() { const es = [...S.picked.entries()].filter(([, w]) => w > 0), tw = es.reduce((a, [, w]) => a + w, 0); return es.map(([s, w]) => [s, w / (tw || 1)]); }
+function renderBasket() {
+  const es = norm(), P = PERSONAS[es.length ? personaOf(es.map(([s, w]) => ({ s, w }))) : "balanced"];
+  $("#persona").innerHTML = `<span class="pe">${P.e}</span><div><b>${P.t}</b><small>${es.length ? P.d : "Pick stocks to reveal your investor personality"}</small></div>`;
+  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">×</button></div>`).join("") : logoSvg(46) + `<div class="empty">Nothing here yet.<br>Tap stocks on the left to add them.</div>`;
+  $$("#holdings input[type=range]").forEach(r => r.addEventListener("input", () => { S.picked.set(r.dataset.s, Number(r.value)); r.style.setProperty("--v", r.value + "%"); refreshWeights(); }));
+  $$("#holdings .x").forEach(b => b.addEventListener("click", () => togglePick(b.dataset.x)));
+  $("#btnEqual").hidden = es.length < 2;
+  refreshWeights();
+}
+function refreshWeights() {
+  const es = norm();
+  es.forEach(([s, w]) => { const e = $(`[data-w="${s}"]`); if (e) e.textContent = Math.round(w * 100) + "%"; const c = $(`#wc-${s}`); if (c) c.textContent = Math.round(w * 100) + "%"; });
+  $("#wsumText").textContent = es.length ? `${es.length} holding${es.length > 1 ? "s" : ""} · weights are normalized to 100%` : "";
+  const label = S.challenge ? "Lock it in & race" : "Create basket & get my link";
+  [$("#btnCreate"), $("#btnCreateM")].forEach(b => { b.disabled = !es.length || S.busy; b.textContent = label; });
+}
+
+/* ===== 11. UI: arena (challenge / result / battle) ===== */
+const chipHTML = b => b.h.map(x => { const s = stock(x.s), r = s.price ? (s.price / x.start - 1) * 100 : null; return `<span class="chip"><i class="av sm" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i>${esc(s.s)} <b>${Math.round(x.w * 100)}%</b>${r == null ? "" : `<span class="${signCls(r)}">${fmtPct(r)}</span>`}</span>`; }).join("");
+const chartHTML = `<div class="chart-wrap"><canvas class="chart"></canvas><div class="guide" hidden></div><div class="tip" hidden></div></div><p class="note" id="loadNote">Reading price history from Base…</p>`;
+const titleHTML = (b, p) => `<span class="eyebrow" style="margin-bottom:6px">${p.e} ${p.t}</span><h2 class="ac-name">${esc(b.name)}<small>${b.h.length} holding${b.h.length > 1 ? "s" : ""}</small></h2>`;
+const actsHTML = kind => kind === "battle" ? `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy battle link</button><button class="btn" id="btnDl">Download card</button>` : `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy challenge link</button><button class="btn" id="btnDl">Download card</button><button class="btn ghost" id="btnNew">Start over</button>`;
+function arenaHTML(v) {
+  const a = v.a, b = v.b, pa = PERSONAS[personaOf(a.h)];
+  if (v.mine && b) return `<div class="arena-card"><div class="arena-grid"><div><canvas id="card" class="card" aria-label="Battle card"></canvas><div class="acts">${actsHTML("battle")}</div></div><div>${titleHTML(a, pa)}<div class="versus"><div class="vs-side" id="sideA"><small>You</small><b class="ret" id="retA">…</b></div><div class="vs-mid">VS</div><div class="vs-side" id="sideB"><small>${esc(b.name)}</small><b class="ret" id="retB">…</b></div></div><div id="lead"></div>${chartHTML}<div class="chips">${chipHTML(a)}</div><p class="note" id="mktNote"></p><div class="acts" style="margin-top:16px"><button class="btn" id="btnNew">New battle</button></div></div></div></div>`;
+  if (v.mine) return `<div class="arena-card"><div class="arena-grid"><div><canvas id="card" class="card" aria-label="Investor card"></canvas><div class="acts">${actsHTML("single")}</div></div><div>${titleHTML(a, pa)}<div class="score"><b class="ret big" id="retA">…</b><span class="muted" id="sinceA"></span></div>${chartHTML}<div class="chips">${chipHTML(a)}</div><p class="note" id="mktNote"></p></div></div></div>`;
+  return `<div class="arena-card"><p class="eyebrow" style="margin-bottom:6px">⚔️ ${b ? "Battle in progress" : "Challenge received"}</p>${titleHTML(a, pa)}${b ? `<div class="versus"><div class="vs-side" id="sideA"><small>${esc(a.name)}</small><b class="ret" id="retA">…</b></div><div class="vs-mid">VS</div><div class="vs-side" id="sideB"><small>${esc(b.name)}</small><b class="ret" id="retB">…</b></div></div><div class="chips" style="margin-top:12px">${chipHTML(a)}${chipHTML(b)}</div>` : `<div class="score"><b class="ret big" id="retA">…</b><span class="muted" id="sinceA"></span></div><div class="chips">${chipHTML(a)}</div>`}${chartHTML}<p class="note" id="mktNote"></p><div class="acts" style="margin-top:18px"><button class="btn primary" id="btnCounter">Build your counter-basket ↓</button></div></div>`;
+}
+function renderArena() {
+  const v = S.view, el = $("#arena");
+  if (!v) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false; el.innerHTML = arenaHTML(v);
+  const on = (id, fn) => { const e = $(id); if (e) e.addEventListener("click", fn); };
+  on("#btnX", shareX); on("#btnCopy", copyLink); on("#btnDl", downloadCard); on("#btnNew", resetAll);
+  on("#btnCounter", () => $("#builder").scrollIntoView({ behavior:"smooth" }));
+  bindChartHover($(".chart", el));
+}
+const retOf = i => { const s = S.series && S.series.series[i]; return s && s.length ? (s[s.length - 1] - 1) * 100 : null; };
+function myHash() { const v = S.view; return v && v.mine ? toHash(payloadOf(v.a, v.b ? { vs:payloadOf(v.b) } : {})) : null; }
+function shareX() {
+  const v = S.view; if (!v || !v.mine) return;
+  const ra = retOf(0), p = PERSONAS[personaOf(v.a.h)];
+  let text;
+  if (v.b) { const rb = retOf(1); text = `I put "${v.a.name}" — my ${p.t} basket of tokenized stocks — against "${v.b.name}". ${ra == null || rb == null ? "The race is on" : ra >= rb ? "I'm ahead" : "I'm behind"} by ${fmtPct(Math.abs((ra || 0) - (retOf(1) || 0)), false)} 🏆 Think you can beat us both? @buildonbase`; }
+  else text = `I built "${v.a.name}" — my ${p.t} basket of tokenized stocks on @buildonbase${ra == null ? "" : `. ${fmtPct(ra)} so far`}. Think you can beat it? 🏆`;
+  const url = isLocal() ? "" : "&url=" + encodeURIComponent(appUrl(myHash()));
+  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + url, "_blank", "noopener");
+  if (isLocal()) toast("Open the deployed site to attach a public link");
+}
+function copyLink() {
+  const h = myHash(); if (!h) return;
+  const url = appUrl(h), ok = () => toast(isLocal() ? "Local link copied — deploy the site for a public URL" : "Challenge link copied");
+  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(ok).catch(() => { const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { toast(url); } finally { ta.remove(); } });
+}
+function downloadCard() { const cv = $("#card"); if (!cv) return; cv.toBlob(b => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "basket-battle-card.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, "image/png"); toast("Card saved — attach it to your post"); }
+function updateArena() {
+  const v = S.view, se = S.series; if (!v || !se) return;
+  const ra = retOf(0), rb = v.b ? retOf(1) : null, live = isLive();
+  const eA = $("#retA"); if (eA) { eA.textContent = ra == null ? "…" : fmtPct(ra); eA.className = "ret " + ($("#sideA") ? "" : "big ") + signCls(ra); }
+  const eB = $("#retB"); if (eB) { eB.textContent = rb == null ? "…" : fmtPct(rb); eB.className = "ret " + signCls(rb); }
+  const eS = $("#sinceA"); if (eS) eS.textContent = `since ${dhm(v.a.t)} · ${span(v.a.t, Date.now() / 1000)} · ${live ? "live" : "frozen"}`;
+  if (v.mine && v.b && ra != null && rb != null) {
+    const d = ra - rb, L = $("#lead");
+    L.className = "lead " + (Math.abs(d) < 0.005 ? "tie" : d > 0 ? "" : "lose");
+    L.textContent = Math.abs(d) < 0.005 ? "Dead even — the next price move decides" : d > 0 ? `🏆 You're winning by ${fmtPct(d, false)}` : `Behind by ${fmtPct(-d, false)} — the market isn't done`;
+    $("#sideA").classList.toggle("win", d > 0.005); $("#sideB").classList.toggle("win", d < -0.005);
+    if (!S.counted) { S.counted = true; bump(Math.abs(d) < 0.005 ? 0 : d > 0 ? 1 : -1); if (d > 0.005) confetti(); }
+  }
+  const re = reopenAt(Date.now());
+  const N = $("#mktNote"); if (N) N.textContent = (live ? "Onchain NAV prices update nearly 24/5 — nights and pre-market included. Refreshes every 20s." : "Price feeds are paused (weekend or holiday) and hold the last close. Whatever moved since the start is already scored; the rest of the race goes live" + (re ? ` when trading reopens ${reopenLabel(re)}` : "") + ".") + " Dimmed line: how this mix traded in the hour before the start.";
+  const ln = $("#loadNote"); if (ln) ln.remove();
+  const cv = $(".chart", $("#arena"));
+  if (cv) drawChart(cv, se.T, v.b ? [se.series[0], se.series[1]] : [se.series[0]], v.b ? ["#6b8aff", "#ffb224"] : ["#6b8aff"], v.b ? [v.a.name, v.b.name] : [v.a.name], v.a.t);
+  if (v.mine) drawCard($("#card"), { b:v.a, opp:v.b || null, ret:ra, oppRet:rb, since:`SINCE ${dhm(v.a.t)}`, foot:v.b ? "Think you can beat us both? Build your counter-basket →" : "Think you can beat it? Build your counter-basket →", host:isLocal() ? "" : location.host });
+}
+function bump(k) { try { const r = JSON.parse(localStorage.getItem("bb_record") || '{"w":0,"l":0}'); if (k > 0) r.w++; if (k < 0) r.l++; localStorage.setItem("bb_record", JSON.stringify(r)); showRecord(); } catch (e) {} }
+function showRecord() { try { const r = JSON.parse(localStorage.getItem("bb_record") || "null"), e = $("#record"); e.hidden = !r || !(r.w + r.l); if (!e.hidden) e.textContent = `Battle record ${r.w}W–${r.l}L`; } catch (e) {} }
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("#confetti"), x = cv.getContext("2d"); cv.width = innerWidth; cv.height = innerHeight; cv.style.display = "block";
+  const cols = ["#2b5bff", "#6b8aff", "#1fce8b", "#ffb224", "#ffffff"];
+  const P = Array.from({ length: 150 }, () => ({ x:Math.random() * cv.width, y:-30 - Math.random() * cv.height * 0.5, vx:(Math.random() - 0.5) * 3, vy:3.5 + Math.random() * 4, s:6 + Math.random() * 7, r:Math.random() * Math.PI, vr:(Math.random() - 0.5) * 0.3, c:cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now();
+  (function f(t) {
+    const k = (t - t0) / 2600; x.clearRect(0, 0, cv.width, cv.height);
+    if (k >= 1) { cv.style.display = "none"; return; }
+    for (const p of P) { p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = 1 - k; x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+    requestAnimationFrame(f);
+  })(t0);
+}
+
+/* ===== 12. Flow ===== */
+async function createBasket() {
+  if (S.busy) return;
+  const es = norm(); if (!es.length) return;
+  S.busy = true; refreshWeights();
+  try {
+    const name = ($("#bname").value || "").trim().slice(0, 28) || ["Moonshot", "All Weather", "Lift Off", "Slow Burn", "Big Tech Bet", "Diamond Vault", "Compounder"][Math.floor(Math.random() * 7)] + " " + (100 + Math.floor(Math.random() * 900));
+    const b = { name, h:es.map(([s, w]) => ({ s, w, start:0 })), t:Math.floor(Date.now() / 1000) };
+    if (S.challenge) {
+      b.t = S.challenge.t; toast("Winding the clock back to the challenge…");
+      const list = []; b.h.concat(S.challenge.h).forEach(x => { const s = stock(x.s); if (s && !list.includes(s)) list.push(s); });
+      await Promise.all(list.map(s => ensureHistory(s, b.t)));
+      b.h.forEach(x => { const s = stock(x.s); x.start = priceAt(s, b.t) ?? s.price; });
+    } else if (!isLive()) {
+      // feeds are paused (weekend, holiday): race the last 24h of real prices instead of a flat line
+      b.t = Math.floor(S.fresh - 86400); toast("Market's closed — replaying the last 24h of onchain prices");
+      await Promise.all(b.h.map(x => ensureHistory(stock(x.s), b.t)));
+      b.h.forEach(x => { const s = stock(x.s); x.start = priceAt(s, b.t) ?? s.price; });
+    } else b.h.forEach(x => { x.start = stock(x.s).price; });
+    if (b.h.some(x => !(x.start > 0))) throw new Error("Price not available yet");
+    S.counted = false;
+    S.view = { mine:true, a:b, b:S.challenge || null };
+    history.replaceState(null, "", myHash());
+    document.title = `${b.name} · Basket Battle`;
+    await refreshView();
+    applyRoute();
+    $("#arena").scrollIntoView({ behavior:"smooth", block:"start" });
+  } catch (e) { toast("Couldn't read prices from Base — try again"); }
+  finally { S.busy = false; refreshWeights(); }
+}
+async function refreshView() {
+  const v = S.view; if (!v) return;
+  const list = []; [v.a, v.b].forEach(b => b && b.h.forEach(x => { const s = stock(x.s); if (s && !list.includes(s)) list.push(s); }));
+  await Promise.all(list.map(s => ensureHistory(s, v.a.t - PRE)));
+  S.series = computeSeries([v.a, v.b].filter(Boolean), v.a.t, v.a.t - PRE);
+}
+function applyRoute() {
+  const v = S.view;
+  $("#hero").hidden = !!v;
+  $("#buildKicker").textContent = S.challenge ? "Your move" : v ? "Edit" : "Step 1";
+  $("#buildTitle").textContent = S.challenge ? "Build your counter-basket" : v ? "Tweak your basket" : "Pick your stocks";
+  renderArena();
+  if (v) updateArena(); else S.series = null;
+}
+function route() {
+  const p = fromHash();
+  S.challenge = null; S.view = null; S.series = null; S.picked.clear();
+  if (p) {
+    const a = basketFromPayload(p), b = p.vs ? basketFromPayload(p.vs) : null;
+    if (a.h.length) { S.view = { mine:false, a, b:b && b.h.length ? b : null }; S.challenge = a; document.title = `${a.name} · Basket Battle`; }
+  }
+  if (!p || !S.view) document.title = "Basket Battle — tokenized stock duels on Base";
+  renderBasket(); updateTiles(); applyRoute();
+  if (S.view) refreshView().then(updateArena).catch(() => toast("Couldn't load history from Base"));
+}
+function resetAll() { history.replaceState(null, "", location.pathname + location.search); $("#bname").value = ""; route(); scrollTo({ top:0, behavior:"smooth" }); }
+
+/* ===== 13. Example card in the hero (real last-24h moves of a fixed basket) ===== */
+function drawExample() {
+  const h = [["NVDAc", 40], ["ANTc", 25], ["MSFTc", 20], ["TSLAc", 15]].map(([s, w]) => ({ s, w:w / 100 }));
+  if (h.some(x => stock(x.s).d24 == null)) return;
+  const ret = h.reduce((a, x) => a + x.w * stock(x.s).d24, 0) * 100;
+  drawCard($("#exampleCard"), { b:{ name:"The AI All-Stars", h }, opp:null, ret, since:"EXAMPLE CARD · LAST 24H", foot:"Build yours · share it · challenge a friend" });
+  $("#exampleHint").textContent = "Example card · the return is this basket's real last 24h on Base";
+}
+
+/* ===== 14. Boot ===== */
+let polling = false;
+async function poll() {
+  if (polling || !S.ready) return; polling = true;
+  try { await loadSnapshot(); updateTiles(); netStatus(); if (S.view) { await refreshView(); updateArena(); } } catch (e) {} finally { polling = false; }
+}
+async function boot() {
+  $(".brand").insertAdjacentHTML("afterbegin", logoSvg(28, 'class="mark"', true));
+  $("footer .wrap").insertAdjacentHTML("afterbegin", logoSvg(22, 'class="foot-logo"'));
+  installIcons();
+  buildStatic(); renderBasket(); showRecord();
+  $("#btnEqual").addEventListener("click", () => { [...S.picked.keys()].forEach(s => S.picked.set(s, 10)); renderBasket(); updateTiles(); });
+  $("#btnCreate").addEventListener("click", createBasket); $("#btnCreateM").addEventListener("click", createBasket);
+  $("#brand").addEventListener("click", e => { e.preventDefault(); resetAll(); });
+  addEventListener("hashchange", route);
+  addEventListener("resize", () => { netStatus(); if (S.view) updateArena(); });
+  drawCard($("#exampleCard"), { b:{ name:"The AI All-Stars", h:[{ s:"NVDAc", w:.4 }, { s:"ANTc", w:.25 }, { s:"MSFTc", w:.2 }, { s:"TSLAc", w:.15 }] }, opp:null, ret:null, since:"EXAMPLE CARD", foot:"Build yours · share it · challenge a friend" });
+  route();
+  for (let attempt = 0; ; attempt++) {
+    netStatus();
+    try { await loadSnapshot(); break; }
+    catch (e) {
+      $("#netStatus").className = "pill err"; $("span:last-child", $("#netStatus")).textContent = "Can't reach a Base node — retrying";
+      if (attempt === 0) toast("Couldn't reach Base. Check your connection.");
+      await sleep(8000);
+    }
+  }
+  netStatus(); updateTiles();
+  try { if (S.view) { await refreshView(); updateArena(); } } catch (e) {}
+  const refreshed = tryRefreshUniverse();   // picks up stocks with new onchain feeds, if the listing API is reachable
+  await load24h();
+  if (await refreshed) await load24h();
+  updateTiles(); drawExample();
+  setInterval(poll, 20000);
+}
+window.__bb = { S, chain, computeSeries, ensureHistory, encMc, decMc, parseRound, loadSnapshot, load24h };
+boot();
+})();
+</script>
+</body>
+</html>

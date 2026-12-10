@@ -1,0 +1,68 @@
+# Basket Battle
+
+Build a basket of tokenized stocks live on Base, get your investor card, and challenge a friend.
+Whoever's basket wins the race, wins.
+
+Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, also fits Meme and Community Economies).
+
+## What it does
+
+1. **Pick stocks and weights** from the US stocks that have a live onchain price feed on Base
+   (Nvidia, Apple, Tesla, SpaceX, Anthropic, Microsoft, Alphabet, Meta, Amazon, Strategy, Circle, Intel, SanDisk).
+2. **Get an investor card.** The mix reveals a personality (AI Maximalist, Frontier Hunter, Diamond Hands, ...).
+   The card is a downloadable image, ready to post.
+3. **Challenge a friend.** The whole basket lives in the link. A friend builds a counter-basket, and both are
+   raced from the same starting line using real onchain price history.
+
+## How it works
+
+- **One file, no backend, no wallet, no signup.** `index.html` is the whole app.
+- **Prices come straight from Base mainnet.** The app reads Chainlink total-return NAV feeds
+  (`latestRoundData` / `getRoundData`) and the B20 `uiMultiplier()` of each token through `Multicall3`
+  with a public RPC. One request fetches hundreds of rounds, so charts and "wind back the clock" duels are cheap.
+- **The dividend badge is onchain too.** A multiplier above 1 means the token has reinvested a distribution
+  (Apple, Alphabet, Meta and Nvidia at the time of writing); SanDisk shows a split (8x).
+- **Baskets live in the URL** (`#/b/<base64url JSON>`): tickers, weights and the start prices at creation.
+- **Runtime discovery.** If the public Tokenized Stocks API is reachable, stocks that got a feed after the
+  baked snapshot are added automatically. If it is not reachable, the baked list is used.
+- NAV feeds run 24/5: they update nearly round the clock from Sunday 20:00 to Friday 20:00 New York time
+  and hold the last close in between (and on holidays). The status pill follows that calendar.
+- A basket built while the feeds are paused (weekend, holiday) replays the last 24 hours of real prices
+  instead of showing a flat line, and goes live when trading reopens.
+- **One logo everywhere.** The mark (a tile with an outlined square inside) is drawn from a single set of shapes
+  in `index.html` and feeds the header, the tab icon, the home-screen icon, the footer and the shareable card.
+  `og.png` is the image shown in link previews.
+
+Token and feed addresses are taken from the "List Tokenized Stocks" page on docs.base.org (snapshot synced 2026-11-23).
+
+## Run locally
+
+```
+python -m http.server 8080
+```
+
+then open http://localhost:8080 . Opening the file directly also works in most browsers,
+but challenge links only make sense once the site is deployed.
+
+## Deploy (GitHub Pages)
+
+1. Create an **empty, public** repository on GitHub (no README, no .gitignore, no license).
+2. Push this folder's `main` branch:
+   `git remote add origin git@github.com:<your-name>/basket-battle.git && git push -u origin main`
+3. That is all. `.github/workflows/pages.yml` publishes the `main` branch on every push and switches Pages
+   on by itself. The site is live at `https://<your-name>.github.io/basket-battle/` a minute or two later.
+   If the first run fails with "Get Pages site failed", open the repository's Settings -> Pages once and
+   set Source to "GitHub Actions".
+
+`og.png` is the image shown in link previews, and the `og:image` tag of `index.html` holds the live address
+of the site; change it if the repository is renamed.
+
+Any other static host works too, because there is nothing to build (Netlify Drop, Vercel, ...).
+
+## Submit
+
+1. Record a 1–2 minute demo (Loom or similar): build a basket, download the card, open the challenge link,
+   build the counter-basket, show the head-to-head chart. Record outside the weekend pause
+   (Friday 20:00 – Sunday 20:00 ET) so prices are visibly moving.
+2. Post the video publicly on X and tag `@buildonbase`.
+3. Fill in the quest submission form with the link to that post and the live site.
