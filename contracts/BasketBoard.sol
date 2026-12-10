@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.30;
+pragma solidity 0.8.19;   // pinned on purpose: this version's default target emits only long-established EVM opcodes (no PUSH0), so no wallet, explorer or tracer can choke on the code
 
 /// @title BasketBoard
 /// @notice A public leaderboard of tokenized-stock baskets, kept entirely on Base.

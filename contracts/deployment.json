@@ -2,11 +2,16 @@
  "network": "base-mainnet",
  "chainId": 8453,
  "contract": "BasketBoard",
- "address": "0xaeaf2713c4e7d344ef449b24a7a3d15faaac5afe",
- "deployTx": "0x8c505e2e58b18668fd2102f0989f287a6b6606b866b5ae0976b92aa5f7532cf1",
- "blockNumber": 68715722,
- "gasUsed": 646149,
- "compiler": "solc 0.8.30",
+ "address": "0xc2a847b3923c76b979250b385a8a9f56857888b3",
+ "deployTx": "0xd45f0e834c918a3863de9de4eee5027eb0dbd1950269f8c6f1f9a25ca7f7531d",
+ "blockNumber": 68728002,
+ "gasUsed": 1184558,
+ "build": "compiled and deployed from Remix with solc 0.8.19, optimizer off",
  "source": "BasketBoard.sol",
- "artifact": "BasketBoard.json"
+ "replaces": {
+  "address": "0xaeaf2713c4e7d344ef449b24a7a3d15faaac5afe",
+  "deployTx": "0x8c505e2e58b18668fd2102f0989f287a6b6606b866b5ae0976b92aa5f7532cf1",
+  "note": "same logic, built with solc 0.8.30; never received a basket"
+ },
+ "localBuild": "BasketBoard.json is a local build of the same source for reference; the live contract is the Remix build above"
 }

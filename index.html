@@ -1006,7 +1006,7 @@ function drawExample() {
 
 /* ===== 14. Onchain leaderboard (BasketBoard on Base) =====
    A basket is saved by its owner's wallet; the board is read back with plain calls, so no server is involved. */
-const BOARD = "0xaeaf2713c4e7d344ef449b24a7a3d15faaac5afe";   // BasketBoard on Base mainnet (contracts/deployment.json)
+const BOARD = "0xC2a847b3923C76B979250B385A8a9f56857888b3";   // BasketBoard on Base mainnet, checksummed (contracts/deployment.json)
 const BSEL = { save:"0x9c597f5a", count:"0x06661abd", board:"0x28ed6e3f" };   // save(bytes), count(), board(uint256)
 const BASE_CHAIN = "0x2105";
 /** A basket exactly as the contract stores it: start time (5 bytes) | count (1) | name (32) | count x (stock 1, weight in bp 2, start NAV 8). */
@@ -1071,14 +1071,24 @@ async function saveOnchain() {
   const v = S.view; if (!BOARD || !v || !v.mine || S.busyChain) return;
   const w = window.ethereum;
   if (!w) return toast("No wallet found. Coinbase Wallet or MetaMask is needed to save onchain.");
+  if (!v.a.h.length) return toast("Add at least one stock first.");
   if (v.a.h.length > 8) return toast("At most 8 holdings can go onchain — remove one.");
   S.busyChain = true;
   try {
     const body = packSave(v.a), pad = (32 - body.length / 2 % 32) % 32, data = "0x" + BSEL.save + h32(0x20) + h32(body.length / 2) + body + "00".repeat(pad);
-    if (!S.wallet) S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0].toLowerCase();
+    if (!S.wallet) S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0];   // keep the wallet's own (checksummed) spelling
     if (!(await switchToBase(w))) return toast("Switch your wallet to Base, then try again.");
     toast("Confirm in your wallet…");
-    const hash = await w.request({ method:"eth_sendTransaction", params:[{ from:S.wallet, to:BOARD, data }] });
+    // The site works out the gas limit itself and hands it to the wallet: some wallets (Rabby on Base did) fail to estimate and then refuse to sign.
+    let gas = "0x61a80";   // 400,000: about twice a full save
+    try {
+      const est = await chain.rpc("eth_estimateGas", [{ from:S.wallet, to:BOARD, value:"0x0", data }, "latest"], 2);
+      if (est && BigInt(est) > 0n) gas = "0x" + (BigInt(est) * 13n / 10n).toString(16);
+    } catch (e) {
+      const why = String(e && e.message || "");
+      if (/revert/i.test(why)) return toast("Base would reject this save: " + (why.replace(/^execution reverted:?\s*/i, "") || "not allowed") + ".");
+    }
+    const hash = await w.request({ method:"eth_sendTransaction", params:[{ from:S.wallet, to:BOARD, value:"0x0", gas, data }] });
     toast("Sent. Waiting for Base…");
     for (let i = 0; i < 40; i++) {
       await sleep(3000);

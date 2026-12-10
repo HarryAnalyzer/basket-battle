@@ -43,7 +43,7 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
   the saver a fraction of a cent of gas, paid from their own wallet. Reading is free: the site pulls the whole
   board through `Multicall3` on a public RPC, so there is no server and no indexer. Each basket's return is
   computed against the live onchain NAV prices. `BasketBoard` is deployed on Base mainnet at
-  `0xaeaf2713c4e7d344ef449b24a7a3d15faaac5afe` (`contracts/deployment.json`).
+  `0xc2a847b3923c76b979250b385a8a9f56857888b3` (`contracts/deployment.json`).
 
 Token and feed addresses are taken from the "List Tokenized Stocks" page on docs.base.org (snapshot synced 2026-11-23).
 
