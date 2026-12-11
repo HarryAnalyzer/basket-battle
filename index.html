@@ -49,12 +49,19 @@ a{color:var(--blue2)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;background:rgba(7,8,12,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(7,8,12,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px}   /* what the bar holds sits on the same 1120px column as the page */
 .brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:800;font-size:17px;letter-spacing:-.01em}
 .brand>span{white-space:nowrap}
 .mark{width:28px;height:28px;flex:none;display:block;border-radius:9px;box-shadow:0 6px 18px rgba(43,91,255,.45)}
 .tag{font-size:12px;font-weight:600;color:#bcc5ff;background:rgba(43,91,255,.18);border:1px solid rgba(43,91,255,.42);padding:2px 8px;border-radius:999px}
 .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.top-left{display:flex;align-items:center;gap:20px;min-width:0}
+.tabs{display:inline-flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.tab{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;font-weight:600;font-size:13.5px;letter-spacing:.01em;color:var(--muted);text-decoration:none;white-space:nowrap;transition:background .15s ease,color .15s ease}
+.tab:hover{color:var(--text);background:var(--card2)}
+.tab[aria-current="page"]{color:var(--text);background:var(--card2);box-shadow:inset 0 0 0 1px var(--line2)}
+.tn{font-size:12px;font-weight:700;letter-spacing:.01em;color:var(--muted);background:var(--line);border-radius:999px;padding:1px 7px;line-height:18px}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:var(--card);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.6s infinite}
 .pill.ok .dot{background:var(--green)} .pill.closed .dot{background:#6b7280;animation:none} .pill.err .dot{background:var(--red)}
@@ -83,7 +90,7 @@ a{color:var(--blue2)}
 .btn.ghost{background:transparent}
 
 /* hero */
-.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:48px;align-items:center;padding:64px 0 40px}
+.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:48px;align-items:center;padding-top:64px;padding-bottom:40px}
 .eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue2);margin-bottom:16px}
 .hero h1{font-size:clamp(30px,4.1vw,52px)}
 @media (min-width:981px){.hero h1{white-space:nowrap}}
@@ -98,7 +105,7 @@ a{color:var(--blue2)}
 .card-hint{text-align:center;font-size:12.5px;color:var(--dim);margin-top:12px}
 
 /* builder */
-.builder{display:grid;grid-template-columns:1fr 380px;gap:28px;padding:28px 0 72px;align-items:start}
+.builder{display:grid;grid-template-columns:1fr 380px;gap:28px;padding-top:28px;padding-bottom:72px;align-items:start}
 .kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--blue2);background:rgba(43,91,255,.14);border:1px solid rgba(43,91,255,.3);padding:3px 10px;border-radius:999px;margin-bottom:12px}
 .sec-head h2{font-size:28px}
 .sec-head p{color:var(--muted);margin-top:8px;max-width:560px}
@@ -141,7 +148,7 @@ a{color:var(--blue2)}
 .hint{color:var(--dim);font-size:12.5px;text-align:center;margin-top:12px}
 
 /* arena */
-.arena{padding:36px 0 8px}
+.arena{padding-top:36px;padding-bottom:8px}
 .arena-card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:26px;padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.5)}
 .arena-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:28px;align-items:start}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -170,20 +177,103 @@ a{color:var(--blue2)}
 .vs-side .ret{font-size:30px}
 .vs-mid{font-weight:800;font-size:15px;color:var(--dim);letter-spacing:.08em}
 
+/* onchain leaderboard: a page of its own, reached from the tabs in the top bar */
+:root{--top-h:53px}   /* height of the top bar, kept current by script so the table head can sit under it */
+.board{padding-top:36px;padding-bottom:72px}
+.lb-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 32px;flex-wrap:wrap}
+.lb-cap{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.board h1{font-size:28px}
+.lb-head p{color:var(--muted);margin-top:8px;max-width:62ch}
+.lb-head .lb-meta{font-size:13px;color:var(--muted);margin-top:6px}
+.lb-actions{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:2px}
+.lb-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:32px}
+.seg{display:inline-flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.seg-b{border:0;background:transparent;color:var(--muted);font-weight:600;font-size:13.5px;letter-spacing:.01em;padding:7px 14px;border-radius:10px;transition:background .15s ease,color .15s ease}
+.seg-b:hover{color:var(--text);background:var(--card2)}
+.seg-b[aria-pressed="true"]{color:var(--text);background:var(--card2);box-shadow:inset 0 0 0 1px var(--line2)}
+.search{display:flex;align-items:center;gap:8px;width:min(320px,100%);height:40px;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:13px;background:var(--card);color:var(--muted);transition:border-color .15s ease,box-shadow .15s ease}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,91,255,.22)}
+.search svg{flex:none}
+.search input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;outline:none;-webkit-appearance:none;appearance:none}
+.search input::placeholder{color:var(--muted)}
+.search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none}
+.search .x{width:28px;height:28px;border-radius:8px;color:var(--muted)}
+.search .x:hover{color:var(--text);background:var(--card2)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.lb-card{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:clip;scroll-margin-top:calc(var(--top-h) + 16px)}
+.lb-status{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px 16px;font-size:13.5px;color:var(--text);border-bottom:1px solid var(--line);background:rgba(255,91,102,.08)}
+.lb-status.calm{background:var(--card2);color:var(--muted)}
+table.lb{width:100%;border-collapse:collapse;table-layout:fixed}
+.lb th{position:sticky;top:var(--top-h);z-index:5;padding:12px 16px;background:var(--card2);border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-align:left;white-space:nowrap}
+.lb td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.lb .c-rk{width:64px;text-align:right}
+.lb .c-ow{width:150px}.lb .c-age{width:100px;text-align:right}
+.lb .c-rt{width:176px;text-align:right}
+.lb tbody tr:last-child td{border-bottom:0}
+.lb tbody tr{transition:background .15s ease}
+.lb tbody tr:hover{background:var(--card2)}
+.lb tbody tr:focus-visible{outline:2px solid var(--blue2);outline-offset:-2px}
+.medal{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:700;font-size:13.5px;color:var(--muted)}
+.m1{background:#f0b429;color:#1a1405}.m2{background:#c3cad9;color:#0d0f16}.m3{background:#cf8c62;color:#1a0f08}
+.bk{display:flex;align-items:center;gap:12px;min-width:0}
+.bk-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nm{display:inline-block;min-width:0;line-height:24px;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm:hover{text-decoration:underline;text-underline-offset:3px}
+.bk-h,.bk-m{display:flex;align-items:center;gap:8px;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:inline-flex;gap:3px;flex:none}
+.dots i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.bk-m{display:none}
+.c-ow a{color:var(--muted);font-size:13.5px;font-weight:600;text-decoration:none}
+.c-ow a:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.c-age{color:var(--muted);font-size:13.5px;white-space:nowrap}
+.you{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(43,91,255,.3);color:#e6ebff;font-size:11px;font-weight:700;letter-spacing:.02em}
+.rt{display:block;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.rb{display:block;width:104px;height:4px;margin:6px 0 0 auto;border-radius:999px;background:var(--line);overflow:hidden}
+.rb i{display:block;height:100%;margin-left:auto;border-radius:999px}
+.rb i.up{background:var(--green)}.rb i.down{background:var(--red)}
+tr.me{background:rgba(43,91,255,.1)}
+tr.me:hover{background:rgba(43,91,255,.15)}
+tr.me.flash{animation:meflash 1.2s ease-out 1}
+@keyframes meflash{from{background:rgba(43,91,255,.4)}to{background:rgba(43,91,255,.1)}}
+tr.enter{animation:lbin .25s ease-out both}
+@keyframes lbin{from{opacity:0}to{opacity:1}}
+.sk{display:inline-block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--card2) 25%,#222838 50%,var(--card2) 75%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.lb-empty{padding:64px 24px;text-align:center}
+.lb-ic{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:var(--card2);margin-bottom:20px}
+.lb-empty h2{font-size:20px}
+.lb-empty p{margin:10px auto 20px;max-width:46ch;color:var(--muted)}
+.lb-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;min-height:40px;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.pager{display:flex;align-items:center;gap:8px}
+.btn.sm{padding:7px 14px;font-size:13.5px;border-radius:11px}
+.pg{min-width:96px;text-align:center}
+.lb-note{margin-top:32px;font-size:13px;line-height:1.6;color:var(--muted);max-width:72ch}
+.lb-note a{color:var(--text);text-underline-offset:3px}
+.tab:focus-visible,.seg-b:focus-visible,.btn:focus-visible,.lb a:focus-visible,.search input:focus-visible,.x:focus-visible,.link:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+@media (max-width:760px){
+  .board{padding-top:28px}
+  .lb-tools{margin-top:24px}
+  .seg,.search{width:100%}
+  .seg-b{flex:1;text-align:center}
+  .lb th,.lb td{padding-left:12px;padding-right:12px}
+  .lb .c-ow,.lb .c-age{display:none}
+  .lb .c-rk{width:44px}.lb .c-rt{width:116px}
+  .bk .av,.dots{display:none}
+  .bk-m{display:flex}
+  .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:20px;padding:2px 0}   /* a name wraps rather than being cut */
+  .bk-h{white-space:normal;line-height:18px}
+  .rb{width:72px}
+  .lb-foot{justify-content:center}
+  .lb-empty{padding:48px 16px}
+}
+@media (max-width:720px){
+  .top-in{flex-wrap:wrap;row-gap:8px}
+  .top-left{display:contents}   /* brand and tabs become items of the bar itself, so the tabs drop to their own row */
+  .tabs{order:3;flex:1 0 100%;justify-content:center}
+  .tab{padding:5px 12px}
+}
+
 /* footer, toast, confetti */
-/* onchain leaderboard */
-.board{padding-top:6px;padding-bottom:72px}
-.brows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.brow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
-.brow .rk{font-weight:800;color:var(--dim);text-align:center;font-size:15px}
-.brow:nth-child(-n+3) .rk{color:var(--amber)}
-.brow:nth-child(1){border-color:rgba(255,178,36,.5)}
-.brow .nm{display:block;font-weight:800;font-size:15px;color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brow .nm:hover{color:var(--blue2)}
-.brow small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brow .rt{font-weight:800;font-size:20px;min-width:96px;text-align:right}
-.bempty{color:var(--dim);padding:16px 4px}
-@media (max-width:640px){.brow{grid-template-columns:26px minmax(0,1fr) auto;gap:10px;padding:9px 12px}.brow .rt{font-size:17px;min-width:78px}}
 footer{border-top:1px solid var(--line);padding:34px 24px 60px;color:var(--dim);font-size:12.5px;line-height:1.7}
 footer .wrap{max-width:1120px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#0f1320;border:1px solid var(--line2);color:var(--text);padding:11px 18px;border-radius:13px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:90vw;text-align:center}
@@ -200,7 +290,8 @@ footer .wrap{max-width:1120px}
   .chart{height:240px}
   .bar{display:block}
   body{padding-bottom:86px}
-  .top{padding:10px 16px}
+  body.nobar{padding-bottom:0}
+  .top-in{padding:10px 16px}
   .wrap{padding:0 16px}
   #record{display:none}
   .arena-card{padding:18px}
@@ -208,19 +299,26 @@ footer .wrap{max-width:1120px}
 @media (max-width:520px){
   .brand .tag{display:none}
   .brand{font-size:16px;gap:8px}
-  .pill{font-size:11.5px;padding:5px 10px;gap:6px}
+  .pill{font-size:12px;padding:5px 10px;gap:6px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
-<header class="top">
-  <a class="brand" href="#/" id="brand"><span>Basket Battle</span><span class="tag">on Base</span></a>
+<header class="top"><div class="top-in">
+  <div class="top-left">
+    <a class="brand" href="#/" id="brand"><span>Basket Battle</span><span class="tag">on Base</span></a>
+    <nav class="tabs" aria-label="Sections">
+      <a class="tab" data-nav="app" href="#/" id="navPlay">Play</a>
+      <a class="tab" data-nav="board" href="#/leaderboard">Leaderboard<span class="tn" id="tabCount" hidden></span></a>
+    </nav>
+  </div>
   <div class="top-right">
     <span class="pill" id="record" hidden></span>
     <span class="pill" id="netStatus"><i class="dot"></i><span>Connecting to Base…</span></span>
   </div>
+</div>
 </header>
 
 <div class="tape"><div class="tape-track" id="tape"></div></div>
@@ -272,13 +370,42 @@ footer .wrap{max-width:1120px}
     </aside>
   </section>
 
-  <section id="board" class="wrap board" hidden>
-    <div class="sec-head">
-      <span class="kicker">Onchain</span>
-      <h2>Global leaderboard</h2>
-      <p id="boardSub">Reading the board from Base…</p>
+  <section id="board" class="wrap board" hidden aria-labelledby="boardTitle">
+    <div class="lb-head">
+      <div>
+        <span class="lb-cap">Onchain · Base</span>
+        <h1 id="boardTitle">Leaderboard</h1>
+        <p>Every basket saved onchain on Base, ranked live by return since its own start. The prices come straight from the chain.</p>
+        <p class="lb-meta" id="boardMeta" role="status"></p>
+      </div>
+      <div class="lb-actions">
+        <button class="btn" id="btnMine" hidden>My rank</button>
+        <button class="btn primary" id="btnBuild">Build a basket</button>
+      </div>
     </div>
-    <ol class="brows" id="boardRows"></ol>
+    <div class="lb-tools">
+      <div class="seg" role="group" aria-label="Baskets started in">
+        <button type="button" class="seg-b" data-range="all" aria-pressed="true">All time</button>
+        <button type="button" class="seg-b" data-range="24h" aria-pressed="false">Last 24h</button>
+        <button type="button" class="seg-b" data-range="7d" aria-pressed="false">Last 7 days</button>
+      </div>
+      <label class="search">
+        <span class="sr-only">Search baskets by name, ticker or owner address</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+        <input id="boardQ" type="search" placeholder="Search name, ticker or address" autocomplete="off" spellcheck="false">
+        <button type="button" class="x" id="boardQx" aria-label="Clear search" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+      </label>
+    </div>
+    <div class="lb-card">
+      <div class="lb-status" id="boardState" hidden></div>
+      <table class="lb" id="boardTable">
+        <thead><tr><th class="c-rk" scope="col" aria-label="Rank">#</th><th scope="col">Basket</th><th class="c-ow" scope="col">Owner</th><th class="c-age" scope="col">Age</th><th class="c-rt" scope="col" aria-sort="descending">Return</th></tr></thead>
+        <tbody id="boardRows"></tbody>
+      </table>
+      <div class="lb-empty" id="boardEmpty" hidden></div>
+    </div>
+    <div class="lb-foot" id="boardFoot"></div>
+    <p class="lb-note">Ranking is the return since each basket's own start, on live onchain NAV prices; whatever a basket keeps in cash earns nothing. The board holds the newest 500 baskets and refreshes every two minutes. <a id="boardContract" href="#" target="_blank" rel="noopener">Contract on Base ↗</a></p>
   </section>
 </main>
 
@@ -389,7 +516,8 @@ const S = {
   challenge: null,     // basket (internal form) that I am answering
   view: null,          // { mine:boolean, a:basket, b:basket|null }
   series: null, ready: false, fresh: 0, busy: false, counted: false,
-  board: [], boardAt: 0, boardBusy: false, busyChain: false, wallet: "",   // onchain leaderboard
+  board: [], boardAt: 0, boardBusy: false, boardErr: false, boardSlow: false, boardSlowT: 0, boardSig: "", boardRange: "all", boardPage: 1, boardQ: "", boardEnter: false,   // onchain leaderboard page
+  page: "app", busyChain: false, wallet: "",
 };
 const stock = s => S.stocks.find(x => x.s === s) || S.stocks.find(x => x.s.toUpperCase() === String(s).toUpperCase());
 function personaOf(h) {
@@ -971,23 +1099,31 @@ async function refreshView() {
   S.series = computeSeries([v.a, v.b].filter(Boolean), v.a.t, v.a.t - PRE);
 }
 function applyRoute() {
-  const v = S.view;
-  $("#hero").hidden = !!v;
+  const v = S.view, board = S.page === "board";
+  $("#hero").hidden = !!v || board;
+  $("#builder").hidden = board;
+  $("#board").hidden = !board;
+  $(".bar").hidden = board; document.body.classList.toggle("nobar", board);   // no "create basket" bar on the leaderboard
+  $$("[data-nav]").forEach(a => a.dataset.nav === (board ? "board" : "app") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (board) { renderBoard(); return; }
   $("#buildKicker").textContent = S.challenge ? "Your move" : v ? "Edit" : "Step 1";
   $("#buildTitle").textContent = S.challenge ? "Build your counter-basket" : v ? "Tweak your basket" : "Pick your stocks";
   renderArena();
   if (v) updateArena(); else S.series = null;
 }
 function route() {
-  const p = fromHash();
+  const p = fromHash(), lb = location.hash.match(/^#\/leaderboard(?:\/(24h|7d))?(?:\/(\d+))?\/?$/);
+  S.page = lb ? "board" : "app";
+  if (lb) { S.boardRange = lb[1] || "all"; S.boardPage = Math.max(1, Number(lb[2]) || 1); S.boardQ = ""; S.boardEnter = true; $("#boardQ").value = ""; $("#boardQx").hidden = true; }
   S.challenge = null; S.view = null; S.series = null; S.picked.clear();
   if (p) {
     const a = basketFromPayload(p), b = p.vs ? basketFromPayload(p.vs) : null;
     if (a.h.length) { S.view = { mine:false, a, b:b && b.h.length ? b : null }; S.challenge = a; document.title = `${a.name} · Basket Battle`; }
   }
-  if (!p || !S.view) document.title = "Basket Battle — tokenized stock duels on Base";
+  if (!p || !S.view) document.title = lb ? "Leaderboard · Basket Battle" : "Basket Battle — tokenized stock duels on Base";
   renderBasket(); updateTiles(); applyRoute();
   if (S.view) refreshView().then(updateArena).catch(() => toast("Couldn't load history from Base"));
+  else if (lb) loadBoard();
 }
 function resetAll() { history.replaceState(null, "", location.pathname + location.search); $("#bname").value = ""; route(); scrollTo({ top:0, behavior:"smooth" }); }
 
@@ -1009,6 +1145,8 @@ function drawExample() {
 const BOARD = "0xC2a847b3923C76B979250B385A8a9f56857888b3";   // BasketBoard on Base mainnet, checksummed (contracts/deployment.json)
 const BSEL = { save:"0x9c597f5a", count:"0x06661abd", board:"0x28ed6e3f" };   // save(bytes), count(), board(uint256)
 const BASE_CHAIN = "0x2105";
+const EXPLORER = "https://base.blockscout.com";
+const BOARD_PAGE = 50;   // rows per page of the leaderboard
 /** A basket exactly as the contract stores it: start time (5 bytes) | count (1) | name (32) | count x (stock 1, weight in bp 2, start NAV 8). */
 function packSave(b) {
   const out = [], be = (v, len) => { let x = BigInt(v); const t = []; for (let i = 0; i < len; i++) { t.unshift(Number(x & 255n)); x >>= 8n; } out.push(...t); };
@@ -1036,26 +1174,81 @@ function boardReturn(e) {
 async function loadBoard(force) {
   if (!BOARD || S.boardBusy) return;
   if (!force && S.boardAt && Date.now() - S.boardAt < 120000) return;
-  S.boardBusy = true;
+  S.boardBusy = true; renderBoard();
+  S.boardSlowT = setTimeout(() => { S.boardSlow = true; renderBoard(); }, 15000);   // says "still working" if the read takes unusually long
   try {
     const n = Number(BigInt(await chain.rpc("eth_call", [{ to:BOARD, data:BSEL.count }, "latest"]))), out = [];
     for (let i = 0; i < n; i += 100) {
       const calls = []; for (let j = i; j < Math.min(n, i + 100); j++) calls.push({ to:BOARD, data:BSEL.board + h32(j) });
       (await chain.mc(calls)).forEach(r => { if (r.ok && r.data.length >= 386) out.push(decodeEntry(r.data)); });
     }
-    S.board = out; S.boardAt = Date.now(); renderBoard();
-  } catch (e) {} finally { S.boardBusy = false; }
+    S.board = out; S.boardAt = Date.now(); S.boardErr = false;
+  } catch (e) { S.boardErr = true; } finally { clearTimeout(S.boardSlowT); S.boardSlow = false; S.boardBusy = false; renderBoard(); }
 }
+const ago = ms => ms < 45000 ? "just now" : Math.round(ms / 60000) + " min ago";
+const short = a => a.slice(0, 6) + "…" + a.slice(-4);
+const boardHash = (range, page) => "#/leaderboard" + (range && range !== "all" ? "/" + range : "") + (page > 1 ? "/" + page : "");
+function goBoard(range, page) { const h = boardHash(range, page); if (location.hash !== h) location.hash = h; }   // route() follows on hashchange
+const SKELETON = [0, 1, 2, 3, 4, 5].map(i => `<tr aria-hidden="true"><td class="c-rk"><span class="sk" style="width:30px;height:30px;border-radius:50%"></span></td><td><span class="sk" style="width:${110 + (i * 37) % 80}px"></span><br><span class="sk" style="width:${170 + (i * 53) % 120}px;height:8px;margin-top:7px"></span></td><td class="c-ow"><span class="sk" style="width:92px;height:10px"></span></td><td class="c-age"><span class="sk" style="width:40px;height:10px"></span></td><td class="c-rt"><span class="sk" style="width:68px;height:14px"></span></td></tr>`).join("");
+/** Draws the leaderboard page, with a designed state for waiting, empty, failed and "nothing matches". */
 function renderBoard() {
-  const el = $("#boardRows"); if (!el) return;
-  const ranked = S.board.map(e => ({ e, r:boardReturn(e) })).filter(x => x.r != null).sort((a, b) => b.r - a.r).slice(0, 50);
-  $("#boardSub").textContent = S.board.length ? `${S.board.length} basket${S.board.length > 1 ? "s" : ""} saved onchain on Base, ranked live by return since each start` : "No basket saved yet. Build one and press \"Save onchain\".";
-  el.innerHTML = ranked.length ? ranked.map(({ e, r }, i) => {
-    const short = a => a.slice(0, 6) + "…" + a.slice(-4), mine = S.wallet && e.owner === S.wallet.toLowerCase(), p = PERSONAS[personaOf(e.h)];
-    const hold = e.h.slice(0, 3).map(x => `${x.s} ${Math.round(x.w * 100)}%`).join(" · ") + (e.h.length > 3 ? ` +${e.h.length - 3}` : "");
-    const link = toHash({ v:1, n:e.name || "Untitled basket", t:e.t, h:e.h.map(x => [x.s, Math.round(x.w * 10000), Math.round(x.start * 1e8)]) });
-    return `<li class="brow"><b class="rk">${i + 1}</b><div class="bmain"><a class="nm" href="${link}" title="Open it and race it">${p.e} ${esc(e.name || "Untitled basket")}</a><small>${esc(hold)} · <a href="https://base.blockscout.com/address/${e.owner}" target="_blank" rel="noopener">${mine ? "you" : short(e.owner)}</a> · since ${dhm(e.t)}</small></div><b class="rt ${signCls(r)}">${fmtPct(r)}</b></li>`;
-  }).join("") : `<li class="bempty">${S.board.length ? "Waiting for live prices…" : "The first saved basket will appear here."}</li>`;
+  const tab = $("#tabCount"); if (tab) { tab.textContent = S.board.length; tab.hidden = !S.board.length; }
+  if (S.page !== "board") return;
+  const now = Date.now() / 1000, range = S.boardRange, win = range === "24h" ? 86400 : range === "7d" ? 604800 : Infinity;
+  const priced = S.board.map(e => ({ e, r:boardReturn(e) })).filter(x => x.r != null && x.e.h.length);
+  const ranked = priced.filter(x => now - x.e.t <= win).sort((a, b) => b.r - a.r);
+  const q = S.boardQ.trim(), needle = q.toLowerCase().replace(/^0x/, "");
+  const shown = ranked.map((x, i) => ({ e:x.e, r:x.r, rank:i + 1 })).filter(x => !needle || (x.e.name || "").toLowerCase().includes(needle) || x.e.owner.includes(needle) || x.e.h.some(h => h.s.toLowerCase().includes(needle)));
+  const pages = Math.max(1, Math.ceil(shown.length / BOARD_PAGE)); if (S.boardPage > pages) S.boardPage = pages;
+  const rows = shown.slice((S.boardPage - 1) * BOARD_PAGE, S.boardPage * BOARD_PAGE);
+  const me = S.wallet ? S.wallet.toLowerCase() : "";
+  const waiting = !S.board.length && (S.boardBusy || (!S.boardAt && !S.boardErr)), pricing = S.board.length && !priced.length;
+  const sig = JSON.stringify([range, S.boardPage, needle, me, S.boardErr, S.boardBusy, S.boardSlow, Math.round((Date.now() - S.boardAt) / 60000), rows.map(x => [x.rank, x.e.owner, x.r.toFixed(2)])]);
+  const owners = new Set(S.board.map(e => e.owner)).size;
+  $("#boardMeta").textContent = waiting ? "Reading the leaderboard from Base…" : !S.board.length ? "" : pricing ? "Pricing the board from live onchain prices…" : `${S.board.length} basket${S.board.length > 1 ? "s" : ""} from ${owners} owner${owners > 1 ? "s" : ""} · board read ${ago(Date.now() - S.boardAt)}`;
+  const state = $("#boardState"), stale = S.board.length && S.boardErr, slow = waiting && S.boardSlow;
+  state.hidden = !(stale || slow); state.className = "lb-status" + (slow ? " calm" : "");
+  state.innerHTML = stale ? `<span>Couldn't refresh the board. Showing the ${S.board.length} basket${S.board.length > 1 ? "s" : ""} read ${ago(Date.now() - S.boardAt)}.</span><button class="btn sm" data-act="retry">Try again</button>` : slow ? "<span>Still reading the board from Base. It usually takes a second.</span>" : "";
+  $("#btnBuild").hidden = !waiting && !pricing && !S.board.length && !S.boardErr;   // the empty state carries the one call to action
+  if (sig === S.boardSig) return;   // nothing the eye can see has changed: leave the rows untouched
+  S.boardSig = sig;
+  $$(".seg-b").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.range === range)));
+  $("#boardQx").hidden = !$("#boardQ").value;
+  const top = Math.max(1e-9, ...ranked.slice(0, BOARD_PAGE).map(x => Math.abs(x.r)));
+  let html = "", box = "", foot = "";
+  if (waiting || pricing) html = SKELETON;
+  else if (!S.board.length && S.boardErr) box = `<div class="lb-empty"><h2>Couldn't read the board from Base</h2><p>The public nodes didn't answer, so nothing is lost: the board itself lives onchain. Try again in a moment.</p><button class="btn" data-act="retry">Try again</button></div>`;
+  else if (!S.board.length) box = `<div class="lb-empty"><span class="lb-ic">${logoSvg(36)}</span><h2>No basket on the board yet</h2><p>Build one and press "Save onchain". It costs under a cent on Base, and the first basket takes rank 1.</p><button class="btn primary" data-act="build">Build the first basket</button></div>`;
+  else if (!ranked.length) box = `<div class="lb-empty"><h2>No basket started ${range === "24h" ? "in the last 24 hours" : "in the last 7 days"}</h2><p>Every saved basket is older than that. Widen the window to see them.</p><button class="btn" data-act="all">See all time</button></div>`;
+  else if (!rows.length) box = `<div class="lb-empty"><h2>No basket matches “${esc(q)}”</h2><p>Try a basket name, a ticker or a wallet address.</p><button class="btn" data-act="clear">Clear search</button></div>`;
+  else {
+    html = rows.map(({ e, r:ret, rank }, i) => {
+      const mine = me && e.owner === me, lead = stock(e.h.slice().sort((a, b) => b.w - a.w)[0].s), cls = signCls(ret);
+      const link = toHash({ v:1, n:e.name || "Untitled basket", t:e.t, h:e.h.map(x => [x.s, Math.round(x.w * 10000), Math.round(x.start * 1e8)]) });
+      const hold = e.h.slice(0, 3).map(x => `${x.s} ${Math.round(x.w * 100)}%`).join(" · ") + (e.h.length > 3 ? ` +${e.h.length - 3}` : "");
+      const dots = e.h.slice(0, 4).map(x => `<i style="background:${stock(x.s).c}"></i>`).join(""), w = Math.min(100, Math.abs(ret) / top * 100).toFixed(1);
+      return `<tr class="${mine ? "me" : ""}${S.boardEnter ? " enter" : ""}"${mine ? ' id="boardMe" tabindex="-1"' : ""}${S.boardEnter ? ` style="animation-delay:${Math.min(i, 10) * 20}ms"` : ""}><td class="c-rk"><span class="medal${rank <= 3 ? " m" + rank : ""}">${rank}</span></td><td><span class="bk"><i class="av" style="--c:${lead.c};--t:${ink(lead.c)}" aria-hidden="true">${lead.s[0]}</i><span class="bk-t"><a class="nm" href="${link}" title="Open it and race it">${esc(e.name || "Untitled basket")}</a><span class="bk-h"><span class="dots">${dots}</span>${esc(hold)}</span><span class="bk-m">${mine ? "you" : short(e.owner)} · ${span(e.t, now)}</span></span></span></td><td class="c-ow"><a href="${EXPLORER}/address/${e.owner}" target="_blank" rel="noopener" title="Owner on Base Blockscout">${short(e.owner)}</a>${mine ? '<span class="you">You</span>' : ""}</td><td class="c-age" title="Started ${dhm(e.t)}">${span(e.t, now)}</td><td class="c-rt"><span class="rt ${cls}">${fmtPct(ret)}</span><span class="rb" aria-hidden="true"><i class="${cls === "flat" ? "" : cls}" style="width:${w}%"></i></span></td></tr>`;
+    }).join("");
+    foot = `<span>Showing ${(S.boardPage - 1) * BOARD_PAGE + 1}–${(S.boardPage - 1) * BOARD_PAGE + rows.length} of ${shown.length} basket${shown.length > 1 ? "s" : ""}${q ? " matching" : ""}</span>` + (pages > 1 ? `<div class="pager"><button class="btn sm" data-p="${S.boardPage - 1}" ${S.boardPage <= 1 ? "disabled" : ""}>Previous</button><span class="pg">Page ${S.boardPage} of ${pages}</span><button class="btn sm" data-p="${S.boardPage + 1}" ${S.boardPage >= pages ? "disabled" : ""}>Next</button></div>` : "");
+    S.boardEnter = false;   // the fade-in belongs to the rows that show up first
+  }
+  $("#boardRows").innerHTML = html;
+  $("#boardTable").hidden = !html;
+  $("#boardEmpty").innerHTML = box; $("#boardEmpty").hidden = !box;
+  $("#boardFoot").innerHTML = foot;
+}
+/** Connects the wallet (read-only) and brings the visitor's own row into view. */
+async function findMine() {
+  const w = window.ethereum; if (!w) return;
+  if (!S.wallet) { try { S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0]; } catch (e) { return; } }
+  const me = S.wallet.toLowerCase(), now = Date.now() / 1000;
+  const rank = S.board.map(e => ({ e, r:boardReturn(e) })).filter(x => x.r != null).sort((a, b) => b.r - a.r).findIndex(x => x.e.owner === me);
+  if (rank < 0) return toast(S.boardBusy || !S.boardAt ? "Still reading the board. Try again in a second." : "You haven't saved a basket yet. Build one and press Save onchain.");
+  S.boardQ = ""; $("#boardQ").value = ""; S.boardRange = "all"; S.boardPage = Math.floor(rank / BOARD_PAGE) + 1;
+  history.replaceState(null, "", location.pathname + location.search + boardHash("all", S.boardPage));
+  S.boardSig = ""; renderBoard();
+  const row = $("#boardMe");
+  if (row) { row.scrollIntoView({ behavior:"smooth", block:"center" }); row.focus({ preventScroll:true }); row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash"); }
 }
 async function switchToBase(w) {
   try { await w.request({ method:"wallet_switchEthereumChain", params:[{ chainId:BASE_CHAIN }] }); }
@@ -1117,6 +1310,26 @@ async function boot() {
   $("#brand").addEventListener("click", e => { e.preventDefault(); resetAll(); });
   addEventListener("hashchange", route);
   addEventListener("resize", () => { netStatus(); if (S.view) updateArena(); });
+  // leaderboard page
+  $("#navPlay").addEventListener("click", e => { e.preventDefault(); resetAll(); });
+  $("#btnBuild").addEventListener("click", resetAll);
+  $("#btnMine").addEventListener("click", findMine);
+  $$(".seg-b").forEach(b => b.addEventListener("click", () => goBoard(b.dataset.range, 1)));
+  const bq = $("#boardQ"); let bt;
+  bq.addEventListener("input", () => { S.boardQ = bq.value; S.boardPage = 1; $("#boardQx").hidden = !bq.value; clearTimeout(bt); bt = setTimeout(renderBoard, 120); });
+  $("#boardQx").addEventListener("click", () => { bq.value = ""; bq.dispatchEvent(new Event("input")); bq.focus(); });
+  $("#board").addEventListener("click", e => {
+    const b = e.target.closest("[data-act],[data-p]"); if (!b) return;
+    if (b.dataset.act === "retry") loadBoard(true);
+    else if (b.dataset.act === "build") resetAll();
+    else if (b.dataset.act === "all") goBoard("all", 1);
+    else if (b.dataset.act === "clear") { bq.value = ""; bq.dispatchEvent(new Event("input")); bq.focus(); }
+    else if (b.dataset.p) { goBoard(S.boardRange, Number(b.dataset.p)); setTimeout(() => $(".lb-card").scrollIntoView({ behavior:"smooth", block:"start" }), 20); }
+  });
+  if (window.ethereum) { $("#btnMine").hidden = false; if (window.ethereum.on) window.ethereum.on("accountsChanged", a => { S.wallet = (a && a[0]) || ""; renderBoard(); }); }
+  const contractLink = $("#boardContract"); if (BOARD) contractLink.href = EXPLORER + "/address/" + BOARD; else contractLink.hidden = true;
+  const bar = $(".top"), fitBar = () => document.documentElement.style.setProperty("--top-h", bar.offsetHeight + "px");   // keeps the table head right under the top bar
+  if (window.ResizeObserver) new ResizeObserver(fitBar).observe(bar); fitBar();
   drawExamplePlaceholder();
   route();
   for (let attempt = 0; ; attempt++) {
@@ -1134,7 +1347,7 @@ async function boot() {
   await load24h();
   if (await refreshed) await load24h();
   updateTiles(); drawExample();
-  $("#board").hidden = !BOARD; loadBoard().catch(() => {});
+  loadBoard();
   // canvases do not start font downloads on their own: ask for the faces, then redraw the cards with them
   if (document.fonts) Promise.all([document.fonts.load(`800 40px ${DISPLAY}`), document.fonts.load(`700 16px ${FONT}`), document.fonts.load(`800 24px ${FONT}`)]).then(() => { stock("NVDAc").d24 == null ? drawExamplePlaceholder() : drawExample(); if (S.view) updateArena(); }).catch(() => {});
   setInterval(poll, 20000);

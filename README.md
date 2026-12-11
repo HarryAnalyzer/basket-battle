@@ -14,7 +14,8 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
 3. **Challenge a friend.** The whole basket lives in the link. A friend builds a counter-basket, and both are
    raced from the same starting line using real onchain price history.
 4. **Save it onchain.** Connect a wallet and save the basket to `BasketBoard`, a contract on Base that has no
-   owner and holds no funds. The global leaderboard ranks every saved basket by return.
+   owner and holds no funds. The **Leaderboard** tab then ranks every saved basket by return, with a time window,
+   a search and pages of 50.
 
 ## How it works
 
