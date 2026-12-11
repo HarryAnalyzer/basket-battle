@@ -212,9 +212,10 @@ a{color:var(--text)}
 .ret{font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ret.big{font-size:var(--fs-7);line-height:1.05}
 .since{color:var(--muted);font-size:var(--fs-2)}
-.score{display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap}
+.score{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap}
 .versus{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--s-4);align-items:center}
-.vs-side{padding:var(--s-3) var(--s-4);border-radius:var(--r-2);background:var(--bg2);border:1px solid var(--line);min-width:0}
+.score,.versus{flex:1 0 auto;min-height:0}   /* the return takes the height the column has left, so nothing stays empty above the holdings */
+.vs-side{display:flex;flex-direction:column;justify-content:center;padding:var(--s-3) var(--s-4);border-radius:var(--r-2);background:var(--bg2);border:1px solid var(--line);min-width:0}
 .vs-side.win{border-color:rgba(31,206,139,.5)}
 .vs-side small{display:block;color:var(--muted);font-size:var(--fs-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
 .vs-side .ret{font-size:var(--fs-5)}
