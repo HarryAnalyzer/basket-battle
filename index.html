@@ -129,7 +129,7 @@ a{color:var(--text)}
 .card-hint{text-align:center;font-size:var(--fs-1);line-height:1.5;color:var(--muted);margin-top:var(--s-3)}
 
 /* ===== 7. Builder ===== */
-.builder{display:grid;grid-template-columns:1fr 380px;gap:var(--s-6);padding-top:var(--s-6);padding-bottom:64px;align-items:start}
+.builder{display:grid;grid-template-columns:1fr 380px;gap:var(--s-6);padding-top:var(--s-6);padding-bottom:64px}   /* both columns stretch to the row, so the panel has room to stay in view */
 .kicker{display:inline-block;font-size:var(--fs-1);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text);background:var(--card2);border:1px solid var(--line2);padding:var(--s-1) 10px;border-radius:999px;margin-bottom:var(--s-3)}
 .sec-head h2{font-size:var(--fs-6)}
 .sec-head p{color:var(--muted);margin-top:var(--s-2);max-width:60ch}
@@ -149,7 +149,7 @@ a{color:var(--text)}
 .tile.on .wchip{display:block}
 
 /* ===== 8. Basket panel ===== */
-.panel{position:sticky;top:76px;background:var(--card);border:1px solid var(--line2);border-radius:var(--r-5);padding:var(--s-5);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.panel{position:sticky;top:calc(var(--top-h) + var(--s-3));background:var(--card);border:1px solid var(--line2);border-radius:var(--r-5);padding:var(--s-5);box-shadow:0 24px 70px rgba(0,0,0,.45)}
 .panel h3{font-size:var(--fs-5)}
 .name-input{width:100%;margin-top:var(--s-4);min-height:48px;padding:0 var(--s-4);border-radius:var(--r-2);border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:inherit;outline:none}
 .name-input::placeholder{color:var(--muted)}
@@ -158,6 +158,8 @@ a{color:var(--text)}
 .persona .pe{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:var(--r-2);background:var(--card3);color:var(--text)}
 .persona b{display:block;font-size:var(--fs-3)} .persona small{display:block;color:var(--muted);font-size:var(--fs-2);line-height:1.5;margin-top:2px}
 .holdings{margin-top:var(--s-4);display:grid;gap:var(--s-2);max-height:340px;overflow:auto}
+/* where the panel stays in view (wide screens), a long list of holdings must not push the main button off a short screen */
+@media (min-width:981px){.holdings{max-height:min(340px,calc(100vh - 500px))}}
 .hold{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-2) var(--s-2) 10px;border-radius:var(--r-2);background:var(--bg2);border:1px solid var(--line)}
 .hold .hmain{min-width:0;display:flex;flex-direction:column;gap:var(--s-2)}
 .hold .hmain b{font-size:var(--fs-3)}
