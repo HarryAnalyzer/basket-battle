@@ -39,6 +39,21 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
 - **Type.** Inter for the interface (the fallback Base lists for its own brand face) and Bricolage Grotesque
   for headlines. Both are open fonts under the SIL Open Font License; the files live in `fonts/` with their
   licences, so the site loads them from itself and from no third party.
+- **One design system across every screen.** The stylesheet starts from a set of tokens in `:root`: eight type
+  sizes in steps of about 1.25 (12 to 48 px), three weights (400 to read, 600 to emphasise, 700 to announce),
+  a scale of corner radii and a 4/8 px scale of distances. Everything sits on one 1120 px column, controls that
+  share a row share a height, numbers are right-aligned and tabular, borders are a hairline of white, and the
+  blue accent appears at most twice on any screen (the main call to action and a highlighted row). Green and red
+  only ever mean up and down.
+- **Readable and operable by default.** Text pairs keep a contrast of at least 4.5:1, nothing interactive is
+  smaller than 24 px, every control shows a focus ring from the keyboard, each screen has one `h1`, images and
+  icon-only buttons carry labels, the price tape can be paused, and `prefers-reduced-motion` switches all
+  movement off.
+- **Icons are outlines, never emoji.** Investor personalities, badges, the winner's crown and the tape control
+  come from one set of line icons (Lucide, ISC licence) stored as path data in `index.html`. The page draws them
+  as inline SVG and the shareable card draws the same outlines on its canvas.
+- **Every state is designed.** The builder explains inline while Base nodes are unreachable, the basket panel
+  has an empty state, and the leaderboard has designed waiting, empty, failed, stale and "nothing matches" states.
 
 - **The leaderboard is on Base.** `contracts/BasketBoard.sol` keeps the newest 500 saved baskets. Saving costs
   the saver a fraction of a cent of gas, paid from their own wallet. Reading is free: the site pulls the whole
