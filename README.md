@@ -15,7 +15,7 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
    raced from the same starting line using real onchain price history.
 4. **Save it onchain.** Connect a wallet and save the basket to `BasketBoard`, a contract on Base that has no
    owner and holds no funds. The **Leaderboard** tab then ranks every saved basket by return, with a time window,
-   a search and pages of 50.
+   a search and pages of 50. A visitor whose wallet is connected to the site sees their own rank in the top bar.
 
 ## How it works
 

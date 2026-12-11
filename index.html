@@ -324,7 +324,7 @@ tr.enter{animation:lbin .25s ease-out both}
 
 /* ===== 10. Narrow screens ===== */
 @media (max-width:980px){
-  #record{display:none}
+  #myrank{display:none}
   .build{grid-template-columns:minmax(0,1fr) 300px}
   .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}   /* the five buttons no longer fit one row */
   .acts .btn.primary{grid-column:1/-1}
@@ -386,7 +386,7 @@ tr.enter{animation:lbin .25s ease-out both}
     </nav>
   </div>
   <div class="top-right">
-    <span class="pill" id="record" hidden></span>
+    <span class="pill" id="myrank" hidden></span>
     <span class="pill" id="netStatus"><i class="dot"></i><span>Connecting to Base…</span></span>
   </div>
 </div>
@@ -1033,7 +1033,7 @@ function updateTiles() {
     for (const k of ["a", "b"]) { const e = $(`#tp-${k}-${s.s}`); if (e) e.innerHTML = s.price != null ? `${fmtUsd(s.price)} <span class="chg ${s.d24 == null ? "flat" : signCls(s.d24 * 100)}">${s.d24 == null ? "" : fmtPct(s.d24 * 100)}</span>` : "…"; }
   }
   fitTiles();   // a tile may have appeared or gone: the rows fill the room again
-  if (S.board.length) renderBoard();   // prices moved: re-rank the onchain leaderboard
+  if (S.board.length) { renderBoard(); showRank(); }   // prices moved: the onchain leaderboard is ranked again, and the visitor's own place with it
 }
 /* The feeds run 24/5: they update nearly round the clock from Sunday 20:00 to Friday 20:00 New York
    time, then hold their last close (and on holidays). The pill follows that calendar, not the age of the
@@ -1182,7 +1182,7 @@ function updateArena() {
     L.className = "lead " + (Math.abs(d) < 0.005 ? "tie" : d > 0 ? "" : "lose");
     L.textContent = Math.abs(d) < 0.005 ? "Dead even" : d > 0 ? `You lead by ${fmtPct(d, false)}` : `You trail by ${fmtPct(-d, false)}`;
     $("#sideA").classList.toggle("win", d > 0.005); $("#sideB").classList.toggle("win", d < -0.005);
-    if (!S.counted) { S.counted = true; bump(Math.abs(d) < 0.005 ? 0 : d > 0 ? 1 : -1); if (d > 0.005) confetti(); }
+    if (!S.counted) { S.counted = true; if (d > 0.005) confetti(); }
   }
   const ln = $("#loadNote"); if (ln) ln.remove();
   const cv = $(".chart", $("#race"));
@@ -1190,8 +1190,6 @@ function updateArena() {
   const card = $("#card");   // the same card whoever is looking: it is what gets posted
   if (card) drawCard(card, { b:v.a, opp:v.b || null, ret:ra, oppRet:rb, since:`SINCE ${dhm(v.a.t)}`, foot:v.b ? "Think you can beat us both? Build your counter-basket →" : "Think you can beat it? Build your counter-basket →", host:isLocal() ? "" : location.host });
 }
-function bump(k) { try { const r = JSON.parse(localStorage.getItem("bb_record") || '{"w":0,"l":0}'); if (k > 0) r.w++; if (k < 0) r.l++; localStorage.setItem("bb_record", JSON.stringify(r)); showRecord(); } catch (e) {} }
-function showRecord() { try { const r = JSON.parse(localStorage.getItem("bb_record") || "null"), e = $("#record"); e.hidden = !r || !(r.w + r.l); if (!e.hidden) e.textContent = `Battle record ${r.w}W–${r.l}L`; } catch (e) {} }
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const cv = $("#confetti"), x = cv.getContext("2d"); cv.width = innerWidth; cv.height = innerHeight; cv.style.display = "block";
@@ -1304,6 +1302,18 @@ function boardReturn(e) {
   for (const x of e.h) { const s = stock(x.s); if (!s || s.price == null) return null; v += x.w * s.price / x.start; }
   return (v - 1) * 100;
 }
+/** The visitor's place on the all-time leaderboard: the best of the baskets their wallet saved. 0 when no wallet is connected or none of its baskets is on the board. */
+function myRank() {
+  if (!S.wallet || !S.board.length) return 0;
+  const me = S.wallet.toLowerCase();
+  const i = S.board.map(e => ({ e, r:boardReturn(e) })).filter(x => x.r != null && x.e.h.length).sort((a, b) => b.r - a.r).findIndex(x => x.e.owner === me);
+  return i < 0 ? 0 : i + 1;
+}
+/** The pill in the top bar. It asks nothing of the visitor: a wallet that already knows the site says whose it is (eth_accounts opens no window). */
+function showRank() {
+  const e = $("#myrank"), r = myRank();
+  e.hidden = !r; if (r) e.textContent = `Your rank #${r}`;
+}
 async function loadBoard(force) {
   if (!BOARD || S.boardBusy) return;
   if (!force && S.boardAt && Date.now() - S.boardAt < 120000) return;
@@ -1316,7 +1326,7 @@ async function loadBoard(force) {
       (await chain.mc(calls)).forEach(r => { if (r.ok && r.data.length >= 386) out.push(decodeEntry(r.data)); });
     }
     S.board = out; S.boardAt = Date.now(); S.boardErr = false;
-  } catch (e) { S.boardErr = true; } finally { clearTimeout(S.boardSlowT); S.boardSlow = false; S.boardBusy = false; renderBoard(); }
+  } catch (e) { S.boardErr = true; } finally { clearTimeout(S.boardSlowT); S.boardSlow = false; S.boardBusy = false; renderBoard(); showRank(); }
 }
 const ago = ms => ms < 45000 ? "just now" : Math.round(ms / 60000) + " min ago";
 const short = a => a.slice(0, 6) + "…" + a.slice(-4);
@@ -1374,8 +1384,7 @@ function renderBoard() {
 async function findMine() {
   const w = window.ethereum; if (!w) return;
   if (!S.wallet) { try { S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0]; } catch (e) { return; } }
-  const me = S.wallet.toLowerCase(), now = Date.now() / 1000;
-  const rank = S.board.map(e => ({ e, r:boardReturn(e) })).filter(x => x.r != null).sort((a, b) => b.r - a.r).findIndex(x => x.e.owner === me);
+  const rank = myRank() - 1;   // the same place the pill in the top bar shows
   if (rank < 0) return toast(S.boardBusy || !S.boardAt ? "Still reading the board. Try again in a second." : "You haven't added a basket yet. Build one and press Add to leaderboard.");
   S.boardQ = ""; $("#boardQ").value = ""; S.boardRange = "all"; S.boardPage = Math.floor(rank / BOARD_PAGE) + 1;
   history.replaceState(null, "", location.pathname + location.search + boardHash("all", S.boardPage));
@@ -1434,7 +1443,7 @@ async function poll() {
   try { await loadSnapshot(); updateTiles(); netStatus(); if (S.view && !S.countering) { await refreshView(); updateArena(); } await loadBoard().catch(() => {}); } catch (e) {} finally { polling = false; }
 }
 async function boot() {
-  buildStatic(); renderBasket(); showRecord();
+  buildStatic(); renderBasket(); showRank();
   try { new ResizeObserver(fitTiles).observe($("#picker")); } catch (e) {}   // the list fills its room again whenever the room changes
   $("#btnEqual").addEventListener("click", () => { const each = Math.floor(100 / S.picked.size); [...S.picked.keys()].forEach(s => S.picked.set(s, each)); renderBasket(); updateTiles(); });
   $("#btnCreate").addEventListener("click", createBasket);
@@ -1466,7 +1475,8 @@ async function boot() {
     else if (b.dataset.act === "clear") { bq.value = ""; bq.dispatchEvent(new Event("input")); bq.focus(); }
     else if (b.dataset.p) { goBoard(S.boardRange, Number(b.dataset.p)); $(".lb-card").scrollTop = 0; }
   });
-  if (window.ethereum) { $("#btnMine").hidden = false; if (window.ethereum.on) window.ethereum.on("accountsChanged", a => { S.wallet = (a && a[0]) || ""; renderBoard(); }); }
+  if (window.ethereum) { $("#btnMine").hidden = false; if (window.ethereum.on) window.ethereum.on("accountsChanged", a => { S.wallet = (a && a[0]) || ""; renderBoard(); showRank(); });
+    if (window.ethereum.request) window.ethereum.request({ method:"eth_accounts", params:[] }).then(a => { if (a && a[0] && !S.wallet) { S.wallet = a[0]; renderBoard(); showRank(); } }).catch(() => {}); }
   const contractLink = $("#boardContract"); if (BOARD) contractLink.href = EXPLORER + "/address/" + BOARD; else contractLink.hidden = true;
   route();
   for (let attempt = 0; ; attempt++) {
