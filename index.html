@@ -8,10 +8,12 @@
 <meta property="og:title" content="Basket Battle — tokenized stock duels on Base">
 <meta property="og:description" content="Nvidia, Apple, Tesla, SpaceX, Anthropic and more. Build a basket, challenge a friend, let the chart decide.">
 <meta name="theme-color" content="#07080c">
+<link rel="icon" type="image/png" href="logo-mark.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Live at https://harryanalyzer.github.io/basket-battle/ — link previews need the absolute address of the image. -->
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://harryanalyzer.github.io/basket-battle/og.png">
+<meta property="og:image" content="https://harryanalyzer.github.io/basket-battle/og.png?v=2">
 <meta property="og:image:alt" content="Basket Battle: build a stock basket, challenge a friend">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -67,9 +69,9 @@ a{color:var(--text)}
 .app>.wrap{height:100%;min-height:0}
 .noscript{padding:var(--s-5)}
 /* the lists that scroll inside keep a thin, dark bar instead of the system's bright one */
-.grid,.holdings,.lb-card,.race{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
-.grid::-webkit-scrollbar,.holdings::-webkit-scrollbar,.lb-card::-webkit-scrollbar,.race::-webkit-scrollbar{width:8px;height:8px}
-.grid::-webkit-scrollbar-thumb,.holdings::-webkit-scrollbar-thumb,.lb-card::-webkit-scrollbar-thumb,.race::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:999px}
+.grid,.holdings,.lb-card,.race,.race-info{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.grid::-webkit-scrollbar,.holdings::-webkit-scrollbar,.lb-card::-webkit-scrollbar,.race::-webkit-scrollbar,.race-info::-webkit-scrollbar{width:8px;height:8px}
+.grid::-webkit-scrollbar-thumb,.holdings::-webkit-scrollbar-thumb,.lb-card::-webkit-scrollbar-thumb,.race::-webkit-scrollbar-thumb,.race-info::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:999px}
 @media (min-width:1440px){:root{--col:1280px}}
 
 /* ===== 2. Top bar ===== */
@@ -78,7 +80,7 @@ a{color:var(--text)}
 .top-left{display:flex;align-items:center;gap:var(--s-5);min-width:0}
 .brand{display:flex;align-items:center;gap:var(--s-2);color:var(--text);text-decoration:none;font-weight:600;font-size:var(--fs-4);letter-spacing:-.01em}
 .brand>span{white-space:nowrap}
-.mark{width:24px;height:24px;flex:none;display:block;border-radius:var(--r-1)}
+.mark{width:30px;height:30px;flex:none;display:block;border-radius:50%}
 .tag{font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--muted);border:1px solid var(--line2);padding:0 7px;border-radius:999px;line-height:18px}
 .tabs{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .tab{display:inline-flex;align-items:center;gap:var(--s-2);min-height:32px;padding:var(--s-1) var(--s-4);border-radius:999px;font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;color:var(--muted);text-decoration:none;white-space:nowrap;transition:background .15s ease,color .15s ease}
@@ -133,8 +135,13 @@ a{color:var(--text)}
 .counter b{color:var(--text);max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .counter .x{width:22px;height:22px}
 .notice{margin:0 0 var(--s-3);padding:var(--s-2) var(--s-3);border-radius:var(--r-2);background:rgba(255,91,102,.08);border:1px solid rgba(255,91,102,.3);font-size:var(--fs-2)}
-.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:var(--s-2);align-content:start}   /* only this list scrolls, and only when it must */
-.tile{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"av tk px" "sp sp sp";align-items:center;gap:6px var(--s-3);text-align:left;padding:10px;border-radius:var(--r-2);background:var(--card);border:1px solid transparent;transition:border-color .15s ease,background .15s ease}
+/* The list fills its room. It is rows of tiles: every row the full width, all rows together the full height.
+   fitTiles() decides how many rows there are and how many tiles go into each. */
+.grid{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:var(--s-2)}
+.trow{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(var(--k,1),minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:var(--s-2)}
+.grid.scroll{overflow:auto}   /* a screen too small for every tile at a readable size: rows of one height, and the list scrolls */
+.grid.scroll .trow{flex:none;height:var(--th,120px)}
+.tile{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"av tk px" "sp sp sp";align-items:center;gap:6px var(--s-3);min-width:0;min-height:0;text-align:left;padding:10px;border-radius:var(--r-2);background:var(--card);border:1px solid transparent;transition:border-color .15s ease,background .15s ease}
 .tile:hover{background:var(--card2)}
 .tile.on{border-color:rgba(255,255,255,.6);background:var(--card2)}
 .tile:focus-visible{outline-offset:-2px}   /* the ring stays inside the tile, which sits in a scrolling list */
@@ -143,9 +150,13 @@ a{color:var(--text)}
 .tile .tk b{font-size:var(--fs-3)} .tile .tk small{color:var(--muted);font-size:var(--fs-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .px{grid-area:px;text-align:right;display:flex;flex-direction:column;line-height:1.25}
 .tile .px b{font-size:var(--fs-3);font-variant-numeric:tabular-nums}
+.grid.tall .tile .px b{font-size:var(--fs-5)}   /* a tall tile has the room for a bigger price */
+.trow.slim .tile{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"av tk" "px px" "sp sp";align-items:start}   /* a narrow tile stacks: the name, then the price, then the line */
+.trow.slim .tile .av{align-self:center}
+.trow.slim .tile .px{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:var(--s-2);text-align:left}
 .chg{font-weight:600;font-size:var(--fs-1)}
-.srow{grid-area:sp;display:flex;align-items:center;gap:var(--s-2);height:24px;margin-top:2px}
-.tile .spark{flex:1;min-width:0;width:100%;height:24px}
+.srow{grid-area:sp;display:flex;align-items:center;gap:var(--s-2);min-height:0}
+.tile .spark{flex:1 1 0;min-width:0;align-self:stretch}   /* the 24-hour line is as large as the tile has left */
 .wchip{display:none;flex:none;font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;line-height:18px;padding:0 7px;border-radius:999px;background:var(--track-on);color:var(--silver-ink)}
 .tile.on .wchip{display:inline-flex}   /* a picked stock shows its share of the basket on the tile itself */
 .panel{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-4)}
@@ -157,35 +168,45 @@ a{color:var(--text)}
 .persona .pe{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:var(--r-1);background:var(--card2);color:var(--text)}
 .persona b{color:var(--text);white-space:nowrap}
 .persona small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.holdings{flex:0 1 auto;min-height:0;overflow:auto;display:grid;gap:var(--s-2);align-content:start;margin-top:var(--s-3);padding:2px}   /* shrinks (and scrolls) only when the panel is full */
-.holdings:has(>.empty){flex:1;align-content:center}   /* with nothing in it yet, the empty box takes the room and sits in the middle */
+/* The basket fills its panel. Every holding is a block as tall as its share of the basket is worth, and what is
+   not allocated is the cash block beside them; nothing picked yet is one empty slot the size of the basket. */
+.holdings{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--s-2);margin-top:var(--s-3);padding:2px}   /* only a basket with more holdings than the panel is tall scrolls inside */
 .panel>h2,.panel>.name-input,.panel>.persona,.panel>.wsum,.panel>.btn{flex:none}
-.hold{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-2) var(--s-2) 10px;border-radius:var(--r-2);background:var(--bg2);border:1px solid var(--line)}
-.hold .hmain{min-width:0;display:flex;flex-direction:column;gap:6px}
-.hold .hmain b{font-size:var(--fs-3)}
-.hold input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:transparent;outline:none}
+.hold{container-type:size;flex:1 1 0;flex-grow:var(--g,1);min-height:72px;border-radius:var(--r-2);background:var(--bg2);border:1px solid var(--line)}
+.hold-in{height:100%;padding:clamp(8px,4cqh,20px) 10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"av nm wpc x" "rg rg rg rg";align-items:center;gap:0 var(--s-3)}
+.hold .av{grid-area:av}
+.hn{grid-area:nm;min-width:0;font-size:var(--fs-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wpc{grid-area:wpc;min-width:44px;text-align:right;font-size:var(--fs-3);font-weight:700;font-variant-numeric:tabular-nums}
+.hold .x{grid-area:x}
+.hold input[type=range]{grid-area:rg;-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:transparent;outline:none}
 .hold input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(90deg,var(--track-on) var(--v,40%),var(--track-off) var(--v,40%))}
 .hold input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer}
 .hold input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:var(--track-off)}
 .hold input[type=range]::-moz-range-progress{height:4px;border-radius:999px;background:var(--track-on)}
 .hold input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;cursor:pointer}
 .hold input[type=range]:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
-.wpc{font-variant-numeric:tabular-nums;min-width:44px;text-align:right;font-size:var(--fs-3)}
 .x{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:var(--r-1);background:transparent;color:var(--muted)}
 .x:hover{color:var(--red);background:rgba(255,91,102,.12)}
-.empty{align-self:center;justify-self:stretch;padding:var(--s-4) var(--s-2);border:1px dashed var(--line2);border-radius:var(--r-2);color:var(--muted);font-size:var(--fs-2);text-align:center}
+/* A block with room shows its share big, in the middle, the slider at its foot */
+@container (min-height:120px){
+  .hold-in{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"av nm x" "wpc wpc wpc" "rg rg rg";row-gap:var(--s-2)}
+  .hn{justify-self:center;font-size:clamp(13px,5cqh,19px)}
+  .hold .av.sm{width:clamp(24px,9cqh,44px);height:clamp(24px,9cqh,44px);font-size:clamp(12px,4cqh,19px)}
+  .wpc{justify-self:center;align-self:center;font-size:clamp(15px,20cqh,88px);line-height:1;letter-spacing:-.02em}
+}
+.cash{container-type:size;flex:1 1 0;flex-grow:var(--g,1);min-height:60px;display:grid;place-content:center;gap:2px;padding:8px 10px;border:1px dashed var(--line2);border-radius:var(--r-2);color:var(--muted);font-size:var(--fs-2);text-align:center}
+.cash b{display:block;font-size:clamp(15px,6cqh,40px);font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.empty{flex-grow:1}   /* nothing picked yet: the empty slot is the whole basket */
+.empty b{font-size:var(--fs-4)}
 .wsum{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);color:var(--muted);font-size:var(--fs-2);margin:var(--s-2) 0 var(--s-3)}
 .panel .btn.xl{margin-top:var(--s-3)}
 
-/* ===== 7. Race screen: the card on the left, the race on the right ===== */
-.race{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:var(--s-5);min-height:0}
-.race-l{display:flex;flex-direction:column;gap:var(--s-4);min-height:0}
-.card{width:100%;display:block;border-radius:var(--r-3);border:1px solid var(--line2);box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2)}
-.acts .btn{min-width:0;padding:0 10px}
-.acts .btn.primary{grid-column:1/-1}
-.race-r{display:flex;flex-direction:column;gap:var(--s-3);min-height:0}
-.ptag{display:inline-flex;align-self:flex-start;align-items:center;gap:var(--s-2);padding:0 var(--s-3) 0 var(--s-2);border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:var(--fs-2);font-weight:600;letter-spacing:.02em;color:var(--text);line-height:28px}   /* which investor personality the basket is */
+/* ===== 7. Race screen: the card and its numbers on top, the chart across the full width, the actions at the foot ===== */
+.race{--top:240px;display:grid;grid-template-columns:calc(var(--top) * 16 / 9) minmax(0,1fr);grid-template-rows:var(--top) minmax(120px,1fr) auto;gap:var(--s-3) var(--s-5);min-height:0;overflow:auto}   /* fitRace() sets --top from the height the screen has, so no part of it is left empty */
+.card{width:100%;height:100%;display:block;border-radius:var(--r-3);border:1px solid var(--line2);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.race-info{display:flex;flex-direction:column;gap:var(--s-3);min-width:0;min-height:0;overflow:auto}   /* a great many holdings scroll inside the column */
+.race-tags{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
+.ptag{display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-3) 0 var(--s-2);border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:var(--fs-2);font-weight:600;letter-spacing:.02em;color:var(--text);line-height:28px}   /* which investor personality the basket is */
 .race-name{font-size:var(--fs-6)}
 .race-name small{font-weight:600;color:var(--muted);font-size:.5em;letter-spacing:0;margin-left:var(--s-2)}
 .ret{font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -198,10 +219,10 @@ a{color:var(--text)}
 .vs-side small{display:block;color:var(--muted);font-size:var(--fs-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
 .vs-side .ret{font-size:var(--fs-5)}
 .vs-mid{font-weight:600;color:var(--muted);font-size:var(--fs-2);letter-spacing:.08em}
-.lead{display:inline-flex;align-self:flex-start;align-items:center;padding:0 var(--s-4);border-radius:999px;font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;line-height:28px;background:rgba(31,206,139,.12);border:1px solid rgba(31,206,139,.35);color:var(--green)}
+.lead{display:inline-flex;align-items:center;padding:0 var(--s-4);border-radius:999px;font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;line-height:28px;background:rgba(31,206,139,.12);border:1px solid rgba(31,206,139,.35);color:var(--green)}
 .lead.lose{background:rgba(255,91,102,.1);border-color:rgba(255,91,102,.35);color:var(--red)}
 .lead.tie{background:var(--card2);border-color:var(--line2);color:var(--muted)}
-.chart-wrap{position:relative;flex:1;min-height:160px}   /* the chart takes whatever height the screen has left */
+.chart-wrap{grid-column:1/-1;position:relative;min-height:0}   /* the chart takes whatever height the screen has left */
 .chart{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .chart-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:var(--fs-2)}
 .guide{position:absolute;top:16px;bottom:26px;width:1px;background:rgba(255,255,255,.25);pointer-events:none}
@@ -210,10 +231,12 @@ a{color:var(--text)}
 .tip .row{display:flex;gap:var(--s-3);justify-content:space-between}
 .tip b{font-variant-numeric:tabular-nums}
 .chips{display:flex;gap:var(--s-2);flex-wrap:wrap}
+.race-info .chips{margin-top:auto}   /* the holdings sit on the card's bottom line */
 .chip{display:inline-flex;align-items:center;gap:var(--s-2);padding:2px 10px 2px 3px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:var(--fs-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip b{color:var(--text)}
-
-/* ===== 8. Leaderboard: the table takes the height the screen has left ===== */
+.acts{grid-column:1/-1;display:flex;gap:var(--s-2)}
+.acts .btn{flex:1 1 0;min-width:0;padding:0 10px}   /* the buttons share the full width of the screen */
+/* ===== 8. Leaderboard ===== */
 .board{display:flex;flex-direction:column;min-height:0}
 .lb-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s-4);flex-wrap:wrap}
 .board h1{font-size:var(--fs-5)}
@@ -233,7 +256,9 @@ a{color:var(--text)}
 .search .x{width:32px;height:32px}
 .search .x:hover{color:var(--text);background:var(--card2)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.lb-card{flex:1;min-height:0;overflow:auto;margin-top:var(--s-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-3)}
+.lb-room{flex:1;min-height:0;margin-top:var(--s-4);display:flex;flex-direction:column;justify-content:center}   /* few rows: the table stands in the middle of the room, not at the top of an empty box */
+.lb-card{flex:0 1 auto;min-height:0;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r-3)}   /* many rows: it grows to the room and scrolls inside */
+.lb-card:has(tbody tr:first-child:nth-last-child(-n+8)) td{padding-top:var(--s-4);padding-bottom:var(--s-4)}   /* few rows: each gets more air */
 .lb-status{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2) var(--s-4);flex-wrap:wrap;padding:var(--s-2) var(--s-4);font-size:var(--fs-2);color:var(--text);border-bottom:1px solid var(--line);background:rgba(255,91,102,.08)}
 .lb-status.calm{background:var(--card2);color:var(--muted)}
 table.lb{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -288,6 +313,7 @@ tr.enter{animation:lbin .25s ease-out both}
 .bar .btn{width:100%}
 .about{max-width:520px;width:calc(100% - 32px);padding:var(--s-5);border:1px solid var(--line2);border-radius:var(--r-3);background:var(--card);color:var(--text);font:inherit}
 .about::backdrop{background:rgba(0,0,0,.6)}
+.about-logo{display:block;width:96px;height:96px;border-radius:var(--r-3);margin-bottom:var(--s-4)}
 .about h2{font-size:var(--fs-4);margin-bottom:var(--s-3)}
 .about p{color:var(--muted);line-height:1.6}
 .about .btn{margin-top:var(--s-4)}
@@ -299,7 +325,8 @@ tr.enter{animation:lbin .25s ease-out both}
 @media (max-width:980px){
   #record{display:none}
   .build{grid-template-columns:minmax(0,1fr) 300px}
-  .race{grid-template-columns:minmax(0,360px) minmax(0,1fr)}
+  .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}   /* the five buttons no longer fit one row */
+  .acts .btn.primary{grid-column:1/-1}
 }
 @media (max-width:760px){
   .app{padding:var(--s-2) 0}
@@ -311,19 +338,13 @@ tr.enter{animation:lbin .25s ease-out both}
   .build-head{margin-bottom:var(--s-2)}
   .build-head h1{font-size:var(--fs-4)}
   .meta{display:none}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-  .tile{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"av tk" "px px" "sp sp";align-items:start}
-  .tile .av{align-self:center}
-  .tile .px{flex-direction:row;align-items:baseline;gap:var(--s-2);text-align:left;margin-top:var(--s-1)}
-  .tile .px b{font-size:var(--fs-4)}
   /* the race stacks; the card is a download, so its place goes to the race */
   .race{display:flex;flex-direction:column;gap:var(--s-3);overflow:auto}
-  .race-l{display:contents}
-  .race-l .card{display:none}
-  .race-r{order:1}
-  .race-l .acts{order:2;margin-top:auto}
+  .card{display:none}
+  .race-info{flex:none;overflow:visible}
   .ret.big{font-size:var(--fs-6)}
-  .chart-wrap{flex:none;height:220px;min-height:220px}
+  .chart-wrap{flex:none;height:220px}
+  .acts{margin-top:auto}
   .bar{display:block}
   .toast{bottom:104px}
   .lb th,.lb td{padding-left:var(--s-3);padding-right:var(--s-3)}
@@ -357,7 +378,7 @@ tr.enter{animation:lbin .25s ease-out both}
 
 <header class="top"><div class="top-in">
   <div class="top-left">
-    <a class="brand" href="#/" id="brand"><span>Basket Battle</span><span class="tag">on Base</span></a>
+    <a class="brand" href="#/" id="brand"><img class="mark" src="logo-mark.png" width="30" height="30" alt=""><span>Basket Battle</span><span class="tag">on Base</span></a>
     <nav class="tabs" aria-label="Sections">
       <a class="tab" data-nav="app" href="#/" id="navPlay">Play</a>
       <a class="tab" data-nav="board" href="#/leaderboard">Leaderboard<span class="tn" id="tabCount" hidden></span></a>
@@ -418,13 +439,15 @@ tr.enter{animation:lbin .25s ease-out both}
         <button type="button" class="x" id="boardQx" aria-label="Clear search" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
       </label>
     </div>
-    <div class="lb-status" id="boardState" hidden></div>
-    <div class="lb-card">
-      <table class="lb" id="boardTable">
-        <thead><tr><th class="c-rk" scope="col" aria-label="Rank">#</th><th scope="col">Basket</th><th class="c-ow" scope="col">Owner</th><th class="c-age" scope="col">Age</th><th class="c-rt" scope="col" aria-sort="descending">Return</th></tr></thead>
-        <tbody id="boardRows"></tbody>
-      </table>
-      <div class="lb-empty" id="boardEmpty" hidden></div>
+    <div class="lb-room">
+      <div class="lb-status" id="boardState" hidden></div>
+      <div class="lb-card">
+        <table class="lb" id="boardTable">
+          <thead><tr><th class="c-rk" scope="col" aria-label="Rank">#</th><th scope="col">Basket</th><th class="c-ow" scope="col">Owner</th><th class="c-age" scope="col">Age</th><th class="c-rt" scope="col" aria-sort="descending">Return</th></tr></thead>
+          <tbody id="boardRows"></tbody>
+        </table>
+        <div class="lb-empty" id="boardEmpty" hidden></div>
+      </div>
     </div>
     <div class="lb-foot"><div id="boardFoot"></div><a class="lb-link" id="boardContract" href="#" target="_blank" rel="noopener">Contract on Base<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></div>
   </section>
@@ -435,6 +458,7 @@ tr.enter{animation:lbin .25s ease-out both}
 <footer class="foot"><div class="wrap foot-in"><span>A game, not a brokerage. Not investment advice.</span><button class="link" id="btnAbout">About &amp; prices</button></div></footer>
 
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
+  <img class="about-logo" src="logo.jpeg" width="96" height="96" alt="Basket Battle" loading="lazy">
   <h2 id="aboutTitle">About Basket Battle</h2>
   <p>Basket Battle is a game, not a brokerage. It never takes custody of funds and executes no trades. Prices are Chainlink total-return NAV reference values read directly from Base mainnet; the feeds behind them run 24/5 and hold the last close on weekends and holidays. Nothing here is investment advice. Coinbase Tokenized Stocks are offered only to eligible persons outside the US.</p>
   <button class="btn" id="btnAboutClose">Close</button>
@@ -508,32 +532,11 @@ const dhm = ts => dtD.format(ts * 1000) + " " + f2(new Date(ts * 1000).getUTCHou
 function span(a, b) { const s = Math.max(0, b - a); if (s < 3600) return Math.floor(s / 60) + "m"; if (s < 86400) return Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "m"; return Math.floor(s / 86400) + "d " + Math.floor(s % 86400 / 3600) + "h"; }
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 2800); }
 
-/* ===== 2b. Logo: the tile with an outlined square inside =====
-   One set of shapes (a 64x64 box) feeds every copy of the mark: the header, the tab icon,
-   the home-screen icon, the footer, the empty basket and the shareable card. */
-const LOGO = { tile:"#2b5bff", glow:["#2b5bff", "#7c4dff"], rx:16, inner:[18, 18, 28, 9, 4.6] };   // inner square: x, y, size, radius, stroke
-/** Standalone SVG markup; `attrs` go on the root (class, id). */
-function logoSvg(size, attrs = "", glow = false) {
-  const [ix, iy, iw, ir, isw] = LOGO.inner;
-  const defs = glow ? `<defs><linearGradient id="logoTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${LOGO.glow[0]}"/><stop offset="1" stop-color="${LOGO.glow[1]}"/></linearGradient></defs>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" ${attrs} focusable="false" aria-hidden="true">${defs}<rect width="64" height="64" rx="${LOGO.rx}" fill="${glow ? "url(#logoTile)" : LOGO.tile}"/><rect x="${ix}" y="${iy}" width="${iw}" height="${iw}" rx="${ir}" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="${isw}"/></svg>`;
-}
-function drawLogo(x, px, py, s, glow = false) {
-  const [ix, iy, iw, ir, isw] = LOGO.inner, k = s / 64; x.save(); x.translate(px, py); x.scale(k, k);
-  if (glow) { const g = x.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, LOGO.glow[0]); g.addColorStop(1, LOGO.glow[1]); x.fillStyle = g; } else x.fillStyle = LOGO.tile;
-  rr(x, 0, 0, 64, 64, LOGO.rx); x.fill();
-  x.strokeStyle = "rgba(255,255,255,.92)"; x.lineWidth = isw; x.lineJoin = "round"; rr(x, ix, iy, iw, iw, ir); x.stroke();
-  x.restore();
-}
-function logoPng(size) { const c = document.createElement("canvas"); c.width = c.height = size; drawLogo(c.getContext("2d"), 0, 0, size); return c.toDataURL("image/png"); }
-/** Tab icon and home-screen icon. Safari cannot draw SVG tab icons, so it gets the PNG. */
-function installIcons() {
-  const put = (rel, href, type) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (type) l.type = type; document.head.appendChild(l); };
-  const png = logoPng(180), safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-  put("icon", safari ? png : "data:image/svg+xml," + encodeURIComponent(logoSvg(64)), safari ? "image/png" : "image/svg+xml");
-  put("apple-touch-icon", png);
-}
-
+/* ===== 2b. Logo =====
+   The project's own logo (logo.jpeg). Wherever the mark is small sits its gold ring, cut out into logo-mark.png:
+   the header, the tab icon and the shareable card. The whole logo opens the About box and is in og.png. */
+const MARK = new Image(); MARK.src = "logo-mark.png";
+MARK.onload = () => { if (S.view && !S.countering && S.series) updateArena(); };   // a card drawn before the mark had arrived is drawn again with it
 /* ===== 2c. Line icons ===== */
 /* One set of 24x24 outlines (Lucide, ISC licence: https://lucide.dev) serves the page and the shareable card. */
 const ICONS = {
@@ -881,7 +884,7 @@ function drawCard(cv, m) {
   x.strokeStyle = "rgba(255,255,255,.035)"; x.lineWidth = 1;
   for (let i = 0; i <= W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
   for (let i = 0; i <= H; i += 60) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
-  drawLogo(x, 56, 44, 34);
+  if (MARK.complete && MARK.naturalWidth) x.drawImage(MARK, 56, 44, 34, 34);
   x.textAlign = "left"; x.textBaseline = "middle";
   x.fillStyle = "#f3f5f9"; x.font = `800 24px ${FONT}`; x.fillText("Basket Battle", 104, 62);
   x.fillStyle = "#8f96ab"; x.font = `600 17px ${FONT}`; x.fillText("on Base", 280, 63);
@@ -953,19 +956,65 @@ function buildStatic() {
   $("#tape").innerHTML = ["a", "b"].map(k => S.stocks.map(s => `<span class="tp"><b>${esc(s.s)}</b><span id="tp-${k}-${s.s}">…</span></span>`).join("")).join("");
   $("#picker").innerHTML = S.stocks.map(s => `<button class="tile" id="tile-${s.s}" data-s="${s.s}" aria-pressed="false"><i class="av" style="--c:${s.c};--t:${ink(s.c)}" aria-hidden="true">${s.s[0]}</i><span class="tk"><b>${esc(s.s)}</b><small title="${esc(s.full)}">${esc(s.n)}</small></span><span class="px"><b id="px-${s.s}">…</b><small class="chg" id="chg-${s.s}" title="Change over 24 hours">…</small></span><span class="srow"><span class="wchip" id="wc-${s.s}"></span><canvas class="spark" id="sp-${s.s}" width="240" height="48" aria-hidden="true"></canvas></span></button>`).join("");
   $$("#picker .tile").forEach(t => t.addEventListener("click", () => togglePick(t.dataset.s)));
-  setBuildMeta();
+  setBuildMeta(); tileKey = "";
 }
 function spark(cv, s) {
   if (!cv) return;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;   // a hidden tile has no line to draw
   const R = roundsOf(s), end = s.updated || Date.now() / 1000, pts = R.filter(r => r.t >= end - 86400 && r.t <= end);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), x = cv.getContext("2d");
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
   if (pts.length < 2) return;
-  const dpr = 2, W = cv.width / dpr, H = cv.height / dpr, x = cv.getContext("2d");
-  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   let lo = Infinity, hi = -Infinity; for (const p of pts) { lo = Math.min(lo, p.p); hi = Math.max(hi, p.p); }
-  const t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + 1), up = pts[pts.length - 1].p >= pts[0].p;
-  x.beginPath(); pts.forEach((p, i) => { const px = (p.t - t0) / (t1 - t0) * (W - 4) + 2, py = 3 + (H - 6) * (1 - (p.p - lo) / Math.max(1e-9, hi - lo)); if (i) x.lineTo(px, py); else x.moveTo(px, py); });
+  const t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + 1), up = pts[pts.length - 1].p >= pts[0].p, X = [], Y = [];
+  pts.forEach((p, i) => { X.push((p.t - t0) / (t1 - t0) * (w - 4) + 2); Y.push(3 + (h - 6) * (1 - (p.p - lo) / Math.max(1e-9, hi - lo))); });
+  x.beginPath(); pts.forEach((p, i) => { if (i) x.lineTo(X[i], Y[i]); else x.moveTo(X[i], Y[i]); });
   x.strokeStyle = up ? "#1fce8b" : "#ff5b66"; x.lineWidth = 1.6; x.lineJoin = "round"; x.stroke();
+  x.lineTo(X[X.length - 1], h); x.lineTo(X[0], h); x.closePath(); x.fillStyle = hexA(up ? "#1fce8b" : "#ff5b66", .1); x.fill();   // a faint ground, so the line does not stand alone on a tall tile
 }
+/* The list fills its room. The tiles are laid out in rows so that every row is the full width and all rows
+   together are the full height. A row with more tiles has narrower ones; of all the arrangements whose tiles
+   stay readable, the one whose tiles come closest to the shape of a card is chosen. Only when the screen is
+   too small for that do the rows get one fixed height and the list scroll. */
+const TILE = { minW:124, minH:104, wide:196, gap:8, ratio:1.45 };   // the narrowest and the shortest readable tile; from `wide` on the price stands beside the name
+let tileKey = "";
+function fitTiles() {
+  const el = $("#picker"); if (!el) return;
+  const tiles = $$(".tile", el), shown = tiles.filter(t => !t.hidden), W = el.clientWidth, H = el.clientHeight, N = shown.length, g = TILE.gap;
+  if (!N || !W || !H) return;
+  const dev = a => Math.abs(Math.log(a / TILE.ratio));   // how far a tile is from the shape of a card
+  let best = null;
+  for (let r = 1; r <= N; r++) {
+    const h = (H - (r - 1) * g) / r; if (h < TILE.minH) break;   // more rows would only make the tiles shorter
+    const lo = Math.floor(N / r), hi = lo + 1, nHi = N % r, nLo = r - nHi;   // r rows: nHi with hi tiles, then nLo with lo
+    const wLo = (W - (lo - 1) * g) / lo, wHi = nHi ? (W - (hi - 1) * g) / hi : wLo;
+    if (wHi < TILE.minW) continue;   // the narrowest tile of this arrangement cannot be read
+    const score = (nLo * dev(wLo / h) + nHi * dev(wHi / h)) / r + (nHi && nLo ? Math.abs(Math.log(wHi / wLo)) * 0.3 : 0) + (lo === 1 && r > 1 ? 1.5 : 0) + r * 0.01;
+    if (!best || score < best.score) best = { score, h, counts:[...Array(nHi).fill(hi), ...Array(nLo).fill(lo)] };
+  }
+  let counts, h;
+  if (best) { counts = best.counts; h = best.h; }
+  else {
+    const k = Math.max(1, Math.floor((W + g) / (TILE.minW + g)));
+    h = Math.round(Math.min(160, Math.max(TILE.minH, ((W - (k - 1) * g) / k) / TILE.ratio)));
+    counts = Array(Math.ceil(N / k)).fill(k);
+  }
+  const key = `${counts.join(",")}|${W}|${H}`;
+  if (key === tileKey) return;
+  tileKey = key;
+  el.classList.toggle("scroll", !best); el.classList.toggle("tall", !!best && h >= 220); el.style.setProperty("--th", h + "px");
+  const old = $$(".trow", el), rows = counts.map(k => { const r = document.createElement("div"); r.className = "trow"; r.style.setProperty("--k", k); return r; });
+  let i = 0;
+  rows.forEach((row, j) => {
+    const k = counts[j]; row.classList.toggle("slim", (W - (k - 1) * g) / k < TILE.wide);
+    for (let n = 0; n < k && i < N; n++) row.appendChild(shown[i++]);
+  });
+  tiles.forEach(t => { if (t.hidden) rows[rows.length - 1].appendChild(t); });   // a stock still waiting for its price stays unseen in the last row
+  rows.forEach(row => el.appendChild(row)); old.forEach(row => row.remove());
+  drawSparks();   // the lines follow their tiles
+}
+function drawSparks() { for (const s of S.stocks) spark($(`#sp-${s.s}`), s); }
 function updateTiles() {
   for (const s of S.stocks) {
     const on = S.picked.has(s.s), t = $(`#tile-${s.s}`); if (!t) continue;
@@ -982,6 +1031,7 @@ function updateTiles() {
     spark($(`#sp-${s.s}`, t), s);
     for (const k of ["a", "b"]) { const e = $(`#tp-${k}-${s.s}`); if (e) e.innerHTML = s.price != null ? `${fmtUsd(s.price)} <span class="chg ${s.d24 == null ? "flat" : signCls(s.d24 * 100)}">${s.d24 == null ? "" : fmtPct(s.d24 * 100)}</span>` : "…"; }
   }
+  fitTiles();   // a tile may have appeared or gone: the rows fill the room again
   if (S.board.length) renderBoard();   // prices moved: re-rank the onchain leaderboard
 }
 /* The feeds run 24/5: they update nearly round the clock from Sunday 20:00 to Friday 20:00 New York
@@ -1029,7 +1079,9 @@ function renderBasket() {
   const es = norm(), P = PERSONAS[es.length ? personaOf(es.map(([s, w]) => ({ s, w }))) : "balanced"];
   $("#persona").hidden = !es.length;
   $("#persona").innerHTML = `<span class="pe">${iconSvg(P.i, 16)}</span><b title="${esc(P.d)}">${P.t}</b>`;
-  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">${iconSvg("x", 16)}</button></div>`).join("") : `<div class="empty">No stocks yet.<br>Pick one to add it.</div>`;
+  $("#holdings").innerHTML = es.length
+    ? es.map(([s, w]) => `<div class="hold" data-s="${s}" style="--g:${S.picked.get(s)}"><div class="hold-in"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}" aria-hidden="true">${s[0]}</i><b class="hn">${esc(s)}</b><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">${iconSvg("x", 16)}</button><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div></div>`).join("") + `<div class="cash" id="cashBlock"></div>`
+    : `<div class="cash empty"><b>No stocks yet.</b>Pick one from the list.</div>`;
   $$("#holdings input[type=range]").forEach(r => r.addEventListener("input", () => {
     const v = Math.min(Number(r.value), roomFor(r.dataset.s));   // moving one slider touches nothing else
     if (v !== Number(r.value)) r.value = v;
@@ -1041,10 +1093,16 @@ function renderBasket() {
   refreshWeights();
 }
 function refreshWeights() {
-  const es = norm(), used = pickedSum();
-  es.forEach(([s, w]) => { const e = $(`[data-w="${s}"]`); if (e) e.textContent = Math.round(w * 100) + "%"; const c = $(`#wc-${s}`); if (c) c.textContent = Math.round(w * 100) + "%"; });
+  const es = norm(), used = pickedSum(), cash = 100 - used;
+  es.forEach(([s, w]) => {
+    const e = $(`[data-w="${s}"]`); if (e) e.textContent = Math.round(w * 100) + "%";
+    const c = $(`#wc-${s}`); if (c) c.textContent = Math.round(w * 100) + "%";
+    const hold = $(`#holdings [data-s="${s}"]`); if (hold) hold.style.setProperty("--g", S.picked.get(s));   // the block grows and shrinks with its share
+  });
+  const cb = $("#cashBlock");   // what is not allocated is cash, and takes the room its share is worth
+  if (cb) { cb.hidden = !cash; cb.style.setProperty("--g", cash); cb.innerHTML = `<b>${Math.round(cash)}%</b>in cash`; }
   $("#wsum").hidden = !es.length;
-  $("#wsumText").textContent = `${used}% invested${used < 100 ? ` · ${100 - used}% in cash` : ""}`;
+  $("#wsumText").textContent = `${used}% invested`;
   const b = $("#btnCreate"); b.disabled = !es.length || S.busy; b.textContent = S.challenge ? "Start the race" : "Create basket";
   setStep(S.step);
 }
@@ -1059,16 +1117,16 @@ function setStep(step) {
 /* ===== 11. UI: arena (challenge / result / battle) ===== */
 const chipHTML = b => b.h.map(x => { const s = stock(x.s), r = s.price ? (s.price / x.start - 1) * 100 : null; return `<span class="chip"><i class="av sm" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i>${esc(s.s)} <b>${Math.round(x.w * 100)}%</b>${r == null ? "" : `<span class="${signCls(r)}">${fmtPct(r)}</span>`}</span>`; }).join("");
 const chartHTML = `<div class="chart-wrap"><canvas class="chart" role="img" aria-label="Race chart: the return of each basket since its start, on onchain prices"></canvas><div class="guide" hidden></div><div class="tip" hidden></div><p class="chart-load" id="loadNote">Reading the race from Base…</p></div>`;
-const titleHTML = (b, p) => `<div class="ptag" id="ptag">${iconSvg(p.i, 16)}<span>${p.t}</span></div><h1 class="race-name" id="raceTitle">${esc(b.name)}<small>${b.h.length} holding${b.h.length > 1 ? "s" : ""}</small></h1>`;
+const titleHTML = (b, p, lead = "") => `<div class="race-tags"><div class="ptag" id="ptag">${iconSvg(p.i, 16)}<span>${p.t}</span></div>${lead}</div><h1 class="race-name" id="raceTitle">${esc(b.name)}<small>${b.h.length} holding${b.h.length > 1 ? "s" : ""}</small></h1>`;
 const actsHTML = () => `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy link</button><button class="btn" id="btnDl">Download card</button><button class="btn" id="btnChain" title="Costs under a cent of gas on Base">Add to leaderboard</button><button class="btn ghost" id="btnNew">New basket</button>`;
-/** The race screen: the shareable card and what can be done with it on the left, the race itself on the right. */
+/** The race screen: the shareable card and its numbers on top, the race under them across the full width, what can be done with it at the foot. */
 function arenaHTML(v) {
   const a = v.a, b = v.b, pa = PERSONAS[personaOf(a.h)];
   const score = b
     ? `<div class="versus"><div class="vs-side" id="sideA"><small>${v.mine ? "You" : esc(a.name)}</small><b class="ret" id="retA">…</b></div><div class="vs-mid">VS</div><div class="vs-side" id="sideB"><small>${esc(b.name)}</small><b class="ret" id="retB">…</b></div></div>`
     : `<div class="score"><b class="ret big" id="retA">…</b><span class="since" id="sinceA"></span></div>`;
   const acts = v.mine ? actsHTML() : `<button class="btn primary" id="btnCounter">Build your counter-basket</button>`;
-  return `<div class="race-l"><canvas id="card" class="card" role="img" aria-label="Basket card"></canvas><div class="acts">${acts}</div></div><div class="race-r">${titleHTML(a, pa)}${score}${v.mine && b ? `<div id="lead"></div>` : ""}${chartHTML}<div class="chips" id="chips">${chipHTML(a)}${b ? chipHTML(b) : ""}</div></div>`;
+  return `<canvas id="card" class="card" role="img" aria-label="Basket card"></canvas><div class="race-info">${titleHTML(a, pa, v.mine && b ? `<div class="lead" id="lead"></div>` : "")}${score}<div class="chips" id="chips">${chipHTML(a)}${b ? chipHTML(b) : ""}</div></div>${chartHTML}<div class="acts">${acts}</div>`;
 }
 function renderArena() {
   const v = S.view, el = $("#race");
@@ -1097,9 +1155,19 @@ function copyLink() {
   const url = appUrl(h), ok = () => toast(isLocal() ? "Local link copied — deploy the site for a public URL" : "Challenge link copied");
   (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(ok).catch(() => { const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { toast(url); } finally { ta.remove(); } });
 }
-function downloadCard() { const cv = $("#card"); if (!cv) return; cv.toBlob(b => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "basket-battle-card.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, "image/png"); toast("Card saved — attach it to your post"); }
+function downloadCard() {
+  const cv = $("#card"); if (!cv) return;
+  try { cv.toBlob(b => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "basket-battle-card.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, "image/png"); toast("Card saved — attach it to your post"); }
+  catch (e) { toast("Open the site over http to download the card"); }   // a card opened from disk carries an image from disk, which a browser will not export
+}
+/** Shares out the height of the race screen: the card and its numbers take a fixed part of it, the chart the rest. */
+function fitRace() {
+  const el = $("#race"), h = el.clientHeight; if (h < 100) return;   // hidden: nothing to share out
+  el.style.setProperty("--top", Math.round(Math.min(330, Math.max(h < 440 ? 216 : 240, h * 0.42), h - 200)) + "px");
+}
 function updateArena() {
   const v = S.view, se = S.series; if (!v || !se) return;
+  fitRace();
   const ra = retOf(0), rb = v.b ? retOf(1) : null, live = isLive();
   const eA = $("#retA"); if (eA) { eA.textContent = ra == null ? "…" : fmtPct(ra); eA.className = "ret " + ($("#sideA") ? "" : "big ") + signCls(ra); }
   const eB = $("#retB"); if (eB) { eB.textContent = rb == null ? "…" : fmtPct(rb); eB.className = "ret " + signCls(rb); }
@@ -1186,6 +1254,7 @@ function applyRoute() {
   setStep(S.step);
   renderArena();
   if (race) updateArena(); else if (!S.countering) S.series = null;
+  fitTiles();
 }
 function route() {
   const p = fromHash(), lb = location.hash.match(/^#\/leaderboard(?:\/(24h|7d))?(?:\/(\d+))?\/?$/);
@@ -1364,9 +1433,8 @@ async function poll() {
   try { await loadSnapshot(); updateTiles(); netStatus(); if (S.view && !S.countering) { await refreshView(); updateArena(); } await loadBoard().catch(() => {}); } catch (e) {} finally { polling = false; }
 }
 async function boot() {
-  $(".brand").insertAdjacentHTML("afterbegin", logoSvg(24, 'class="mark"', true));
-  installIcons();
   buildStatic(); renderBasket(); showRecord();
+  try { new ResizeObserver(fitTiles).observe($("#picker")); } catch (e) {}   // the list fills its room again whenever the room changes
   $("#btnEqual").addEventListener("click", () => { const each = Math.floor(100 / S.picked.size); [...S.picked.keys()].forEach(s => S.picked.set(s, each)); renderBasket(); updateTiles(); });
   $("#btnCreate").addEventListener("click", createBasket);
   $("#btnStep").addEventListener("click", () => setStep(S.step === "stocks" ? "basket" : "stocks"));

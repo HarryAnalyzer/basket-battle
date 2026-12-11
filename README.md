@@ -33,9 +33,15 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
   and hold the last close in between (and on holidays). The status pill follows that calendar.
 - A basket built while the feeds are paused (weekend, holiday) replays the last 24 hours of real prices
   instead of showing a flat line, and goes live when trading reopens.
-- **One logo everywhere.** The mark (a tile with an outlined square inside) is drawn from a single set of shapes
-  in `index.html` and feeds the header, the tab icon, the home-screen icon, the footer and the shareable card.
-  `og.png` is the image shown in link previews.
+- **One logo everywhere.** The mark is the project's own logo (`logo.jpeg`). Its gold ring, cut out into
+  `logo-mark.png`, sits in the header, is the tab icon (and, with `apple-touch-icon.png`, the home-screen icon)
+  and is drawn on the shareable card. The whole logo opens "About & prices", and `og.png` is the image shown
+  in link previews.
+- **Everything fills the screen.** The stock list lays its tiles out in rows that are the full width of the page
+  and together its full height; only a screen too small for that scrolls. In the basket every holding is a block
+  as tall as its share, next to a block for the cash that is not allocated. The race screen shares its height
+  between the card, the chart and the actions, and the leaderboard table stands in the middle of the room it
+  does not need.
 - **Type.** Inter for the interface (the fallback Base lists for its own brand face) and Bricolage Grotesque
   for headlines. Both are open fonts under the SIL Open Font License; the files live in `fonts/` with their
   licences, so the site loads them from itself and from no third party.
@@ -76,7 +82,8 @@ python -m http.server 8080
 ```
 
 then open http://localhost:8080 . Opening the file directly also works in most browsers,
-but challenge links only make sense once the site is deployed.
+but challenge links only make sense once the site is deployed, and a card that carries the logo
+can be downloaded only when the site is served over http.
 
 ## Deploy (GitHub Pages)
 
