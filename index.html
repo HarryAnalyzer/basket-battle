@@ -29,204 +29,202 @@
   --on-accent:#e6ebff; --off:#6b7280; --sk-hi:#222838;
   --gold:#f0b429; --gold-ink:#1a1405; --silver:#c3cad9; --silver-ink:#0d0f16; --bronze:#cf8c62; --bronze-ink:#1a0f08;   /* the first three ranks */
   --display:Bricolage,Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
-  /* type: eight sizes, each about 1.25 times the one below it */
-  --fs-1:12px; --fs-2:13px; --fs-3:15px; --fs-4:19px; --fs-5:24px; --fs-6:30px; --fs-7:38px; --fs-8:48px;
+  /* type: seven sizes, each about 1.25 times the one below it */
+  --fs-1:12px; --fs-2:13px; --fs-3:15px; --fs-4:19px; --fs-5:24px; --fs-6:30px; --fs-7:48px;
   /* corners and distances */
-  --r-1:8px; --r-2:12px; --r-3:16px; --r-4:20px; --r-5:24px;
-  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px;
-  --top-h:53px;   /* height of the top bar, kept current by script so the table head can sit under it */
-  --tape-h:48px;  /* height of the ticker tape under the bar */
+  --r-1:8px; --r-2:12px; --r-3:16px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
+  --col:1200px;   /* the one column every part of the app sits on */
 }
 
-/* ===== 1. Base ===== */
+/* ===== 1. Base: the app is one screen, the page itself never scrolls ===== */
 /* Type: Inter for the interface, Bricolage Grotesque for headlines. Both are open fonts (SIL OFL) stored next
-   to the app, so nothing is fetched from a third party. Weights: 400 to read, 600 to emphasise, 700 to announce. */
+   to the app. Weights: 400 to read, 600 to emphasise, 700 to announce. */
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations")}
 @font-face{font-family:"Bricolage";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/bricolage-grotesque-latin-opsz-normal.woff2) format("woff2-variations")}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{height:100%;overflow:auto}   /* scrolls only when the window is shorter than the app's minimum */
 html,body{margin:0;background:var(--bg);color:var(--text)}
 body{
-  font:400 var(--fs-3)/1.55 Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font:400 var(--fs-3)/1.5 Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   font-variant-numeric:tabular-nums;   /* prices and percentages keep their width while they move */
-  -webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;
-  background:radial-gradient(900px 520px at 88% -8%,rgba(43,91,255,.26),transparent 62%),var(--bg);
+  -webkit-font-smoothing:antialiased;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;   /* bar, tape, the current screen, the narrow-screen bar, the foot */
+  height:100vh;height:100dvh;min-height:600px;overflow:hidden;
+  background:radial-gradient(900px 520px at 88% -8%,rgba(43,91,255,.2),transparent 62%),var(--bg);
 }
 [hidden]{display:none!important}
-h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;line-height:1.1;letter-spacing:-.02em}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;line-height:1.15;letter-spacing:-.02em}
 b,strong{font-weight:600}
 p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:var(--text)}
 :focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
-.muted{color:var(--muted)} .small{font-size:var(--fs-2)}
+.muted{color:var(--muted)}
 .up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 var(--s-5)}
-/* a link that jumps to a section leaves it resting below the bar and the tape instead of underneath them */
-#arena,#hero,#builder,#how{scroll-margin-top:calc(var(--top-h) + var(--tape-h) + var(--s-4))}
+.wrap{width:100%;max-width:var(--col);margin:0 auto;padding:0 var(--s-5)}
+.app{min-height:0;overflow:hidden;padding:var(--s-4) 0}   /* the row that holds whichever screen is open */
+.app>.wrap{height:100%;min-height:0}
+.noscript{padding:var(--s-5)}
+/* the lists that scroll inside keep a thin, dark bar instead of the system's bright one */
+.grid,.holdings,.lb-card,.race{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.grid::-webkit-scrollbar,.holdings::-webkit-scrollbar,.lb-card::-webkit-scrollbar,.race::-webkit-scrollbar{width:8px;height:8px}
+.grid::-webkit-scrollbar-thumb,.holdings::-webkit-scrollbar-thumb,.lb-card::-webkit-scrollbar-thumb,.race::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:999px}
+@media (min-width:1440px){:root{--col:1280px}}
 
 /* ===== 2. Top bar ===== */
-.top{position:sticky;top:0;z-index:20;background:rgba(7,8,12,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.top-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);padding:var(--s-3) var(--s-5)}   /* what the bar holds sits on the same 1120px column as the page */
+.top{background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:var(--col);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);padding:var(--s-2) var(--s-5)}
 .top-left{display:flex;align-items:center;gap:var(--s-5);min-width:0}
-.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:600;font-size:var(--fs-4);letter-spacing:-.01em}
+.brand{display:flex;align-items:center;gap:var(--s-2);color:var(--text);text-decoration:none;font-weight:600;font-size:var(--fs-4);letter-spacing:-.01em}
 .brand>span{white-space:nowrap}
-.mark{width:28px;height:28px;flex:none;display:block;border-radius:var(--r-1);box-shadow:0 6px 18px rgba(43,91,255,.45)}
-.tag{font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--muted);background:var(--card2);border:1px solid var(--line2);padding:2px 8px;border-radius:999px}
-.tabs{display:inline-flex;gap:2px;padding:var(--s-1);border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.mark{width:24px;height:24px;flex:none;display:block;border-radius:var(--r-1)}
+.tag{font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--muted);border:1px solid var(--line2);padding:0 7px;border-radius:999px;line-height:18px}
+.tabs{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .tab{display:inline-flex;align-items:center;gap:var(--s-2);min-height:32px;padding:var(--s-1) var(--s-4);border-radius:999px;font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;color:var(--muted);text-decoration:none;white-space:nowrap;transition:background .15s ease,color .15s ease}
 .tab:hover{color:var(--text);background:var(--card2)}
 .tab[aria-current="page"]{color:var(--text);background:var(--card2);box-shadow:inset 0 0 0 1px var(--line2)}
-.tn{font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--muted);background:var(--line);border-radius:999px;padding:1px 7px;line-height:18px}
+.tn{font-size:var(--fs-1);font-weight:600;color:var(--muted);background:var(--line);border-radius:999px;padding:0 6px;line-height:18px}
 .top-right{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap;justify-content:flex-end}
-.pill{display:inline-flex;align-items:center;gap:var(--s-2);min-height:32px;font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:var(--s-1) var(--s-3);background:var(--card);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:var(--s-2);min-height:28px;font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:var(--s-1) var(--s-3);background:var(--card);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.6s infinite}
 .pill.ok .dot{background:var(--green)} .pill.closed .dot{background:var(--off);animation:none} .pill.err .dot{background:var(--red)}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.28)}100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.28)}100%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}
 
 /* ===== 3. Ticker tape ===== */
 .tape{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:var(--bg2)}
-.tape-track{display:flex;width:max-content;white-space:nowrap;padding:var(--s-2) 0;animation:slide 70s linear infinite;will-change:transform}
+.tape-track{display:flex;width:max-content;white-space:nowrap;padding:6px 0;animation:slide 70s linear infinite;will-change:transform}
 .tape:hover .tape-track,.tape.paused .tape-track{animation-play-state:paused}
 .tape::after{content:"";position:absolute;top:0;right:0;bottom:0;width:72px;background:linear-gradient(90deg,transparent,var(--bg2));pointer-events:none}
 @keyframes slide{to{transform:translateX(-50%)}}
-.tp{display:inline-flex;align-items:center;gap:var(--s-2);margin-right:var(--s-2);padding:var(--s-1) var(--s-3);border-radius:999px;font-size:var(--fs-2);background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
-.tp b{font-weight:600} .tp .chg{font-weight:600;font-size:var(--fs-1)}
-.tape-btn{position:absolute;right:var(--s-3);top:50%;transform:translateY(-50%);z-index:2;width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:50%;background:var(--card);color:var(--text)}
+.tp{display:inline-flex;align-items:center;gap:var(--s-2);margin-right:var(--s-2);padding:2px 10px;border-radius:999px;font-size:var(--fs-1);background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tp b{font-weight:600} .tp .chg{font-weight:600}
+.tape-btn{position:absolute;right:var(--s-3);top:50%;transform:translateY(-50%);z-index:2;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:50%;background:var(--card);color:var(--text)}
 .tape-btn:hover{background:var(--card2)}
 
 /* ===== 4. Avatars ===== */
-.av{--c:#555;--t:#fff;width:32px;height:32px;border-radius:50%;background:var(--c);color:var(--t);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-2);flex:none;letter-spacing:0;font-style:normal}
+.av{--c:#555;--t:#fff;width:30px;height:30px;border-radius:50%;background:var(--c);color:var(--t);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-2);flex:none;letter-spacing:0;font-style:normal}
 .av.sm{width:24px;height:24px;font-size:var(--fs-1)}
 
 /* ===== 5. Buttons ===== */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 20px;border:1px solid var(--line2);border-radius:var(--r-2);background:var(--card2);color:var(--text);font-weight:600;font-size:var(--fs-3);letter-spacing:.02em;text-decoration:none;transition:background .15s ease,border-color .15s ease,transform .12s ease}
-.btn:hover{background:var(--card3);border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
-.btn:active{transform:translateY(0)}
-.btn.primary{background:var(--blue);border-color:transparent;box-shadow:0 10px 28px rgba(43,91,255,.38)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:40px;padding:0 var(--s-4);border:1px solid var(--line2);border-radius:var(--r-2);background:var(--card2);color:var(--text);font-weight:600;font-size:var(--fs-3);letter-spacing:.02em;text-decoration:none;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
+.btn:hover{background:var(--card3);border-color:rgba(255,255,255,.28)}
+.btn.primary{background:var(--blue);border-color:transparent;box-shadow:0 6px 18px rgba(43,91,255,.3)}
 .btn.primary:hover{background:var(--blue-hi)}
-.btn.xl{width:100%;min-height:56px;padding:0 var(--s-5);font-size:var(--fs-4)}
-.btn.sm{min-height:36px;padding:0 var(--s-4);font-size:var(--fs-2)}
-.btn.ghost{background:transparent}
-.btn:disabled{cursor:not-allowed;transform:none;box-shadow:none}
+.btn.xl{min-height:48px;padding:0 var(--s-5);font-size:var(--fs-4)}
+.btn.sm{min-height:32px;padding:0 var(--s-3);font-size:var(--fs-2)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text);background:var(--card2)}
+.btn:disabled{cursor:not-allowed;box-shadow:none}
 .btn:disabled:not(.primary){opacity:.45}
 .btn.primary:disabled{background:var(--card3);color:var(--muted)}
+.link{background:none;border:0;padding:0;color:var(--text);font-weight:600;font-size:var(--fs-2);text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--muted)}
+.link{white-space:nowrap}
 
-/* ===== 6. Hero ===== */
-.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:var(--s-7);align-items:center;padding-top:64px;padding-bottom:var(--s-7)}
-.eyebrow{font-size:var(--fs-1);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s-4)}
-.eyebrow.tight{margin-bottom:var(--s-2)}
-.hero h1{font-size:clamp(30px,4vw,48px)}
-@media (min-width:981px){.hero h1{white-space:nowrap}}
-.hero .sub{font-size:var(--fs-4);line-height:1.5;color:var(--muted);margin-top:var(--s-4);max-width:58ch}
-.hero-cta{display:flex;gap:var(--s-3);margin-top:var(--s-5);flex-wrap:wrap}
-.steps{list-style:none;padding:0;margin:var(--s-6) 0 0;display:grid;gap:var(--s-3)}
-.steps li{display:flex;gap:var(--s-3);align-items:flex-start;color:var(--muted);font-size:var(--fs-3);line-height:1.5}
-.steps b{color:var(--text)}
-.steps i{font-style:normal;width:24px;height:24px;margin-top:2px;border-radius:var(--r-1);background:var(--card2);border:1px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-1);color:var(--text);flex:none}
-.hero-card{position:relative}
-.card{width:100%;display:block;border-radius:var(--r-4);border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.55)}
-.card-hint{text-align:center;font-size:var(--fs-1);line-height:1.5;color:var(--muted);margin-top:var(--s-3)}
-
-/* ===== 7. Builder ===== */
-.builder{display:grid;grid-template-columns:1fr 380px;gap:var(--s-6);padding-top:var(--s-6);padding-bottom:64px}   /* both columns stretch to the row, so the panel has room to stay in view */
-.kicker{display:inline-block;font-size:var(--fs-1);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text);background:var(--card2);border:1px solid var(--line2);padding:var(--s-1) 10px;border-radius:999px;margin-bottom:var(--s-3)}
-.sec-head h2{font-size:var(--fs-6)}
-.sec-head p{color:var(--muted);margin-top:var(--s-2);max-width:60ch}
-.notice{margin-top:var(--s-4);padding:var(--s-3) var(--s-4);border-radius:var(--r-2);background:rgba(255,91,102,.08);border:1px solid rgba(255,91,102,.3);color:var(--text);font-size:var(--fs-2)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:var(--s-3);margin-top:var(--s-5)}
-.tile{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"av tk px" "sp sp sp";align-items:center;gap:var(--s-1) var(--s-3);text-align:left;padding:var(--s-3) var(--s-3) var(--s-2);border-radius:var(--r-3);background:var(--card);border:1px solid var(--line);transition:border-color .15s ease,background .15s ease,transform .12s ease}
-.tile:hover{border-color:var(--line2);background:var(--card2);transform:translateY(-1px)}
-.tile.on{border-color:rgba(255,255,255,.55);background:var(--card2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+/* ===== 6. Build screen: the stocks on the left, the basket on the right ===== */
+.build{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);gap:var(--s-5)}
+.build-r{min-height:0}   /* the row may not grow past the screen: a long list of holdings scrolls inside the panel instead */
+.build-l{display:flex;flex-direction:column;min-height:0}
+.build-head{display:flex;align-items:center;gap:var(--s-2) var(--s-4);flex-wrap:wrap;min-height:32px;margin-bottom:var(--s-3)}
+.build-head h1{font-size:var(--fs-5)}
+.meta{color:var(--muted);font-size:var(--fs-2)}
+.counter{display:inline-flex;align-items:center;gap:var(--s-2);padding:0 2px 0 var(--s-3);border-radius:999px;background:var(--card2);border:1px solid var(--line2);font-size:var(--fs-2);color:var(--muted);white-space:nowrap}
+.counter b{color:var(--text);max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.counter .x{width:22px;height:22px}
+.notice{margin:0 0 var(--s-3);padding:var(--s-2) var(--s-3);border-radius:var(--r-2);background:rgba(255,91,102,.08);border:1px solid rgba(255,91,102,.3);font-size:var(--fs-2)}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:var(--s-2);align-content:start}   /* only this list scrolls, and only when it must */
+.tile{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"av tk px" "sp sp sp";align-items:center;gap:6px var(--s-3);text-align:left;padding:10px;border-radius:var(--r-2);background:var(--card);border:1px solid transparent;transition:border-color .15s ease,background .15s ease}
+.tile:hover{background:var(--card2)}
+.tile.on{border-color:rgba(255,255,255,.6);background:var(--card2)}
+.tile:focus-visible{outline-offset:-2px}   /* the ring stays inside the tile, which sits in a scrolling list */
 .tile .av{grid-area:av}
-.tile .tk{grid-area:tk;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.25}
+.tile .tk{grid-area:tk;min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .tile .tk b{font-size:var(--fs-3)} .tile .tk small{color:var(--muted);font-size:var(--fs-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .px{grid-area:px;text-align:right;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.tile .px{grid-area:px;text-align:right;display:flex;flex-direction:column;line-height:1.25}
 .tile .px b{font-size:var(--fs-3);font-variant-numeric:tabular-nums}
 .chg{font-weight:600;font-size:var(--fs-1)}
-.tile .spark{grid-area:sp;width:100%;height:30px;margin-top:var(--s-1)}
-.tile .wchip{position:absolute;top:-9px;right:10px;font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--text);background:var(--card3);border:1px solid rgba(255,255,255,.4);padding:2px 8px;border-radius:999px;display:none}
-.tile.on .wchip{display:block}
-
-/* ===== 8. Basket panel ===== */
-.panel{position:sticky;top:calc(var(--top-h) + var(--s-3));background:var(--card);border:1px solid var(--line2);border-radius:var(--r-5);padding:var(--s-5);box-shadow:0 24px 70px rgba(0,0,0,.45)}
-.panel h3{font-size:var(--fs-5)}
-.name-input{width:100%;margin-top:var(--s-4);min-height:48px;padding:0 var(--s-4);border-radius:var(--r-2);border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:inherit;outline:none}
+.srow{grid-area:sp;display:flex;align-items:center;gap:var(--s-2);height:24px;margin-top:2px}
+.tile .spark{flex:1;min-width:0;width:100%;height:24px}
+.wchip{display:none;flex:none;font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;line-height:18px;padding:0 7px;border-radius:999px;background:var(--track-on);color:var(--silver-ink)}
+.tile.on .wchip{display:inline-flex}   /* a picked stock shows its share of the basket on the tile itself */
+.panel{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-4)}
+.panel h2{font-size:var(--fs-4);margin-bottom:var(--s-3)}
+.name-input{width:100%;min-height:40px;padding:0 var(--s-3);border-radius:var(--r-2);border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:inherit;outline:none}
 .name-input::placeholder{color:var(--muted)}
-.name-input:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(43,91,255,.22)}
-.persona{display:flex;gap:var(--s-3);align-items:center;margin-top:var(--s-4);padding:var(--s-3) var(--s-4);border-radius:var(--r-3);background:var(--card2);border:1px solid var(--line)}
-.persona .pe{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:var(--r-2);background:var(--card3);color:var(--text)}
-.persona b{display:block;font-size:var(--fs-3)} .persona small{display:block;color:var(--muted);font-size:var(--fs-2);line-height:1.5;margin-top:2px}
-.holdings{margin-top:var(--s-4);display:grid;gap:var(--s-2);max-height:340px;overflow:auto}
-/* where the panel stays in view (wide screens), a long list of holdings must not push the main button off a short screen */
-@media (min-width:981px){.holdings{max-height:min(340px,calc(100vh - 500px))}}
+.name-input:focus{border-color:var(--blue2)}
+.persona{display:flex;align-items:center;gap:var(--s-2);margin-top:var(--s-3);min-height:28px;color:var(--muted);font-size:var(--fs-2)}
+.persona .pe{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:var(--r-1);background:var(--card2);color:var(--text)}
+.persona b{color:var(--text);white-space:nowrap}
+.persona small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.holdings{flex:0 1 auto;min-height:0;overflow:auto;display:grid;gap:var(--s-2);align-content:start;margin-top:var(--s-3);padding:2px}   /* shrinks (and scrolls) only when the panel is full */
+.holdings:has(>.empty){flex:1;align-content:center}   /* with nothing in it yet, the empty box takes the room and sits in the middle */
+.panel>h2,.panel>.name-input,.panel>.persona,.panel>.wsum,.panel>.btn{flex:none}
 .hold{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-2) var(--s-2) 10px;border-radius:var(--r-2);background:var(--bg2);border:1px solid var(--line)}
-.hold .hmain{min-width:0;display:flex;flex-direction:column;gap:var(--s-2)}
+.hold .hmain{min-width:0;display:flex;flex-direction:column;gap:6px}
 .hold .hmain b{font-size:var(--fs-3)}
 .hold input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:transparent;outline:none}
-.hold input[type=range]:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .hold input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(90deg,var(--track-on) var(--v,40%),var(--track-off) var(--v,40%))}
 .hold input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer}
 .hold input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:var(--track-off)}
 .hold input[type=range]::-moz-range-progress{height:4px;border-radius:999px;background:var(--track-on)}
 .hold input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;cursor:pointer}
-.wpc{font-variant-numeric:tabular-nums;min-width:48px;text-align:right;font-size:var(--fs-3)}
-.x{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:var(--r-1);background:transparent;color:var(--muted)}
+.hold input[type=range]:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.wpc{font-variant-numeric:tabular-nums;min-width:44px;text-align:right;font-size:var(--fs-3)}
+.x{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:var(--r-1);background:transparent;color:var(--muted)}
 .x:hover{color:var(--red);background:rgba(255,91,102,.12)}
-.empty{color:var(--muted);font-size:var(--fs-2);line-height:1.5;text-align:center;padding:var(--s-4) var(--s-2);border:1px dashed var(--line2);border-radius:var(--r-2)}
-.holdings>svg{display:block;margin:var(--s-1) auto var(--s-3)}
-.wsum{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);color:var(--muted);font-size:var(--fs-2);margin:var(--s-4) 0}
-.link{min-height:24px;background:none;border:0;padding:0;color:var(--text);font-weight:600;font-size:var(--fs-2);text-decoration:underline;text-underline-offset:3px}
-.link:hover{color:var(--muted)}
-.hint{color:var(--muted);font-size:var(--fs-1);line-height:1.5;text-align:center;margin-top:var(--s-3)}
+.empty{align-self:center;justify-self:stretch;padding:var(--s-4) var(--s-2);border:1px dashed var(--line2);border-radius:var(--r-2);color:var(--muted);font-size:var(--fs-2);text-align:center}
+.wsum{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2);color:var(--muted);font-size:var(--fs-2);margin:var(--s-2) 0 var(--s-3)}
+.panel .btn.xl{margin-top:var(--s-3)}
 
-/* ===== 9. Arena ===== */
-.arena{padding-top:var(--s-6);padding-bottom:var(--s-2)}
-.arena-card{background:var(--card);border:1px solid var(--line2);border-radius:var(--r-5);padding:var(--s-5);box-shadow:0 30px 90px rgba(0,0,0,.5)}
-.arena-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:var(--s-6);align-items:start}
-.acts{display:flex;gap:var(--s-3);flex-wrap:wrap;margin-top:var(--s-4)}
-.ac-name{font-size:clamp(24px,3vw,38px);margin-top:2px;word-break:break-word}
-.ac-name small{font-weight:600;color:var(--muted);font-size:.5em;letter-spacing:0;margin-left:var(--s-2)}
-.ptag{display:inline-flex;align-items:center;gap:var(--s-2);margin-bottom:var(--s-3);padding:var(--s-1) var(--s-3) var(--s-1) var(--s-2);border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:var(--fs-2);font-weight:600;letter-spacing:.02em;color:var(--text)}   /* which investor personality a basket is */
-.score{display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap;margin-top:var(--s-2);font-variant-numeric:tabular-nums}
+/* ===== 7. Race screen: the card on the left, the race on the right ===== */
+.race{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:var(--s-5);min-height:0}
+.race-l{display:flex;flex-direction:column;gap:var(--s-4);min-height:0}
+.card{width:100%;display:block;border-radius:var(--r-3);border:1px solid var(--line2);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2)}
+.acts .btn{min-width:0;padding:0 10px}
+.acts .btn.primary{grid-column:1/-1}
+.race-r{display:flex;flex-direction:column;gap:var(--s-3);min-height:0}
+.ptag{display:inline-flex;align-self:flex-start;align-items:center;gap:var(--s-2);padding:0 var(--s-3) 0 var(--s-2);border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:var(--fs-2);font-weight:600;letter-spacing:.02em;color:var(--text);line-height:28px}   /* which investor personality the basket is */
+.race-name{font-size:var(--fs-6)}
+.race-name small{font-weight:600;color:var(--muted);font-size:.5em;letter-spacing:0;margin-left:var(--s-2)}
 .ret{font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.ret.big{font-size:var(--fs-8);line-height:1.05}
-.lead{display:inline-flex;align-items:center;gap:var(--s-2);margin-top:var(--s-3);padding:var(--s-1) var(--s-4);border-radius:999px;font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;background:rgba(31,206,139,.12);border:1px solid rgba(31,206,139,.35);color:var(--green)}
+.ret.big{font-size:var(--fs-7);line-height:1.05}
+.since{color:var(--muted);font-size:var(--fs-2)}
+.score{display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--s-4);align-items:center}
+.vs-side{padding:var(--s-3) var(--s-4);border-radius:var(--r-2);background:var(--bg2);border:1px solid var(--line);min-width:0}
+.vs-side.win{border-color:rgba(31,206,139,.5)}
+.vs-side small{display:block;color:var(--muted);font-size:var(--fs-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.vs-side .ret{font-size:var(--fs-5)}
+.vs-mid{font-weight:600;color:var(--muted);font-size:var(--fs-2);letter-spacing:.08em}
+.lead{display:inline-flex;align-self:flex-start;align-items:center;padding:0 var(--s-4);border-radius:999px;font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;line-height:28px;background:rgba(31,206,139,.12);border:1px solid rgba(31,206,139,.35);color:var(--green)}
 .lead.lose{background:rgba(255,91,102,.1);border-color:rgba(255,91,102,.35);color:var(--red)}
-.lead.tie{background:rgba(145,152,173,.1);border-color:var(--line2);color:var(--muted)}
-.chart-wrap{position:relative;margin-top:var(--s-4)}
-.chart{width:100%;height:300px;display:block;touch-action:pan-y}
+.lead.tie{background:var(--card2);border-color:var(--line2);color:var(--muted)}
+.chart-wrap{position:relative;flex:1;min-height:160px}   /* the chart takes whatever height the screen has left */
+.chart{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.chart-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:var(--fs-2)}
 .guide{position:absolute;top:16px;bottom:26px;width:1px;background:rgba(255,255,255,.25);pointer-events:none}
 .tip{position:absolute;top:var(--s-2);transform:translateX(-50%);background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r-2);padding:var(--s-2) var(--s-3);font-size:var(--fs-2);line-height:1.5;pointer-events:none;white-space:nowrap;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:2}
-.tip b{font-variant-numeric:tabular-nums}
 .tip-t{color:var(--muted);margin-bottom:2px}
 .tip .row{display:flex;gap:var(--s-3);justify-content:space-between}
-.chips{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4)}
-.chips.tight{margin-top:var(--s-3)}
-.chip{display:inline-flex;align-items:center;gap:var(--s-2);padding:var(--s-1) var(--s-3) var(--s-1) 5px;border-radius:999px;background:var(--bg2);border:1px solid var(--line2);font-size:var(--fs-2);font-variant-numeric:tabular-nums}
+.tip b{font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:var(--s-2);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:var(--s-2);padding:2px 10px 2px 3px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:var(--fs-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip b{color:var(--text)}
-.note{color:var(--muted);font-size:var(--fs-2);line-height:1.5;margin-top:var(--s-3)}
-.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--s-4);align-items:center;margin-top:var(--s-2)}
-.vs-side{padding:var(--s-4);border-radius:var(--r-3);background:var(--bg2);border:1px solid var(--line);min-width:0}
-.vs-side.win{border-color:rgba(31,206,139,.5);box-shadow:inset 0 0 0 1px rgba(31,206,139,.25)}
-.vs-side small{display:block;color:var(--muted);font-size:var(--fs-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:var(--s-1)}
-.vs-side .ret{font-size:var(--fs-6)}
-.vs-mid{font-weight:600;font-size:var(--fs-3);color:var(--muted);letter-spacing:.08em}
 
-/* ===== 10. Leaderboard: a page of its own, reached from the tabs ===== */
-.board{padding-top:var(--s-6);padding-bottom:64px}
-.lb-head{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s-5) var(--s-6);flex-wrap:wrap}
-.lb-cap{display:block;font-size:var(--fs-1);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s-3)}
-.board h1{font-size:var(--fs-7)}
-.lb-head p{color:var(--muted);margin-top:var(--s-2);max-width:62ch}
-.lb-head .lb-meta{font-size:var(--fs-2);margin-top:var(--s-1)}
-.lb-actions{display:flex;gap:var(--s-3);flex-wrap:wrap;padding-bottom:2px}
-.lb-tools{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);flex-wrap:wrap;margin-top:var(--s-6)}
-.seg{display:inline-flex;gap:2px;padding:var(--s-1);border:1px solid var(--line);border-radius:var(--r-2);background:var(--card)}
-.seg-b{min-height:34px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;padding:0 var(--s-4);border-radius:var(--r-1);transition:background .15s ease,color .15s ease}
+/* ===== 8. Leaderboard: the table takes the height the screen has left ===== */
+.board{display:flex;flex-direction:column;min-height:0}
+.lb-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s-4);flex-wrap:wrap}
+.board h1{font-size:var(--fs-5)}
+.lb-meta{color:var(--muted);font-size:var(--fs-2);margin-top:2px}
+.lb-actions{display:flex;gap:var(--s-2)}
+.lb-tools{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);flex-wrap:wrap;margin-top:var(--s-4)}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--card)}
+.seg-b{min-height:32px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:var(--fs-2);letter-spacing:.02em;padding:0 var(--s-4);border-radius:var(--r-1);transition:background .15s ease,color .15s ease}
 .seg-b:hover{color:var(--text);background:var(--card2)}
 .seg-b[aria-pressed="true"]{color:var(--text);background:var(--card2);box-shadow:inset 0 0 0 1px var(--line2)}
-.search{display:flex;align-items:center;gap:var(--s-2);width:min(320px,100%);height:44px;padding:0 var(--s-1) 0 var(--s-3);border:1px solid var(--line);border-radius:var(--r-2);background:var(--card);color:var(--muted);transition:border-color .15s ease,box-shadow .15s ease}
+.search{display:flex;align-items:center;gap:var(--s-2);width:min(320px,100%);height:40px;padding:0 var(--s-1) 0 var(--s-3);border:1px solid var(--line);border-radius:var(--r-2);background:var(--card);color:var(--muted);transition:border-color .15s ease,box-shadow .15s ease}
 .search:focus-within{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(43,91,255,.22)}
 .search svg{flex:none}
 .search input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:inherit;font-size:var(--fs-3);outline:none;-webkit-appearance:none;appearance:none}
@@ -235,12 +233,12 @@ a{color:var(--text)}
 .search .x{width:32px;height:32px}
 .search .x:hover{color:var(--text);background:var(--card2)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.lb-card{margin-top:var(--s-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-3);overflow:clip;scroll-margin-top:calc(var(--top-h) + var(--s-4))}
-.lb-status{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2) var(--s-4);flex-wrap:wrap;padding:var(--s-3) var(--s-4);font-size:var(--fs-2);color:var(--text);border-bottom:1px solid var(--line);background:rgba(255,91,102,.08)}
+.lb-card{flex:1;min-height:0;overflow:auto;margin-top:var(--s-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-3)}
+.lb-status{display:flex;justify-content:space-between;align-items:center;gap:var(--s-2) var(--s-4);flex-wrap:wrap;padding:var(--s-2) var(--s-4);font-size:var(--fs-2);color:var(--text);border-bottom:1px solid var(--line);background:rgba(255,91,102,.08)}
 .lb-status.calm{background:var(--card2);color:var(--muted)}
 table.lb{width:100%;border-collapse:collapse;table-layout:fixed}
-.lb th{position:sticky;top:var(--top-h);z-index:5;padding:var(--s-3) var(--s-4);background:var(--card2);border-bottom:1px solid var(--line);color:var(--muted);font-size:var(--fs-1);font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-align:left;white-space:nowrap}
-.lb td{padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line);vertical-align:middle}
+.lb th{position:sticky;top:0;z-index:5;padding:var(--s-2) var(--s-4);background:var(--card2);border-bottom:1px solid var(--line);color:var(--muted);font-size:var(--fs-1);font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-align:left;white-space:nowrap}
+.lb td{padding:var(--s-2) var(--s-4);border-bottom:1px solid var(--line);vertical-align:middle}
 .lb .c-rk{width:64px;text-align:right}
 .lb .c-ow{width:150px}.lb .c-age{width:100px;text-align:right}
 .lb .c-rt{width:176px;text-align:right}
@@ -248,22 +246,22 @@ table.lb{width:100%;border-collapse:collapse;table-layout:fixed}
 .lb tbody tr{transition:background .15s ease}
 .lb tbody tr:hover{background:var(--card2)}
 .lb tbody tr:focus-visible{outline:2px solid var(--blue2);outline-offset:-2px}
-.medal{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;font-weight:600;font-size:var(--fs-2);color:var(--muted)}
+.medal{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:600;font-size:var(--fs-2);color:var(--muted)}
 .m1{background:var(--gold);color:var(--gold-ink)}.m2{background:var(--silver);color:var(--silver-ink)}.m3{background:var(--bronze);color:var(--bronze-ink)}
 .bk{display:flex;align-items:center;gap:var(--s-3);min-width:0}
 .bk-t{display:flex;flex-direction:column;gap:2px;min-width:0}
-.nm{display:inline-block;min-width:0;line-height:24px;font-weight:600;font-size:var(--fs-3);color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm{display:inline-block;min-width:0;line-height:20px;font-weight:600;font-size:var(--fs-3);color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm:hover{text-decoration:underline;text-underline-offset:3px}
-.bk-h,.bk-m{display:flex;align-items:center;gap:var(--s-2);min-width:0;color:var(--muted);font-size:var(--fs-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-h,.bk-m{display:flex;align-items:center;gap:var(--s-2);min-width:0;color:var(--muted);font-size:var(--fs-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dots{display:inline-flex;gap:3px;flex:none}
 .dots i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .bk-m{display:none}
 .c-ow a{color:var(--muted);font-size:var(--fs-2);font-weight:600;text-decoration:none}
 .c-ow a:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
 .c-age{color:var(--muted);font-size:var(--fs-2);white-space:nowrap}
-.you{display:inline-block;margin-left:var(--s-2);padding:2px 8px;border-radius:999px;background:rgba(43,91,255,.3);color:var(--on-accent);font-size:var(--fs-1);font-weight:600;letter-spacing:.02em}
+.you{display:inline-block;margin-left:var(--s-2);padding:0 7px;border-radius:999px;background:rgba(43,91,255,.3);color:var(--on-accent);font-size:var(--fs-1);font-weight:600;line-height:18px}
 .rt{display:block;font-weight:700;font-size:var(--fs-4);letter-spacing:-.01em}
-.rb{display:block;width:104px;height:4px;margin:6px 0 0 auto;border-radius:999px;background:var(--line);overflow:hidden}
+.rb{display:block;width:104px;height:4px;margin:4px 0 0 auto;border-radius:999px;background:var(--line);overflow:hidden}
 .rb i{display:block;height:100%;margin-left:auto;border-radius:999px}
 .rb i.up{background:var(--green)}.rb i.down{background:var(--red)}
 tr.me{background:rgba(43,91,255,.1)}
@@ -274,49 +272,60 @@ tr.enter{animation:lbin .25s ease-out both}
 @keyframes lbin{from{opacity:0}to{opacity:1}}
 .sk{display:inline-block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--card2) 25%,var(--sk-hi) 50%,var(--card2) 75%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
-.lb-empty{padding:64px var(--s-5);text-align:center}
-.lb-ic{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:var(--r-4);background:var(--card2);margin-bottom:20px}
-.lb-empty h2{font-size:var(--fs-5)}
-.lb-empty p{margin:var(--s-3) auto 20px;max-width:46ch;color:var(--muted)}
-.lb-foot{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);flex-wrap:wrap;min-height:44px;margin-top:var(--s-4);font-size:var(--fs-2);color:var(--muted)}
+.lb-empty{padding:48px var(--s-5);text-align:center}
+.lb-empty h2{font-size:var(--fs-4)}
+.lb-empty p{margin:var(--s-2) auto var(--s-4);max-width:44ch;color:var(--muted)}
+.lb-foot{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);flex-wrap:wrap;min-height:40px;font-size:var(--fs-2);color:var(--muted)}
+#boardFoot{display:flex;align-items:center;gap:var(--s-4);flex-wrap:wrap}
 .pager{display:flex;align-items:center;gap:var(--s-2)}
 .pg{min-width:96px;text-align:center}
-.lb-note{margin-top:var(--s-6);font-size:var(--fs-2);line-height:1.6;color:var(--muted);max-width:72ch}
-.lb-note a{display:inline-flex;align-items:center;gap:6px;color:var(--text);text-underline-offset:3px}
+.lb-link{display:inline-flex;align-items:center;gap:6px;color:var(--text);text-underline-offset:3px}
 
-/* ===== 11. Footer, toast, mobile bar ===== */
-footer{border-top:1px solid var(--line);padding:40px 24px 56px;color:var(--muted);font-size:var(--fs-2);line-height:1.6}
-footer .wrap{max-width:1120px}
-.foot-text{max-width:76ch}
-.foot-name{color:var(--muted)}
-.noscript{padding:var(--s-5)}
-.foot-logo{display:inline-block;vertical-align:-6px;margin-right:9px;border-radius:var(--r-1)}
-.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--card3);border:1px solid var(--line2);color:var(--text);padding:var(--s-3) var(--s-5);border-radius:var(--r-2);font-weight:400;font-size:var(--fs-3);line-height:1.5;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:60;box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:90vw;text-align:center}
+/* ===== 9. Foot, narrow-screen bar, dialog, toast ===== */
+.foot{border-top:1px solid var(--line)}
+.foot-in{display:flex;justify-content:space-between;align-items:center;gap:var(--s-4);min-height:34px;font-size:var(--fs-1);color:var(--muted)}
+.bar{display:none;border-top:1px solid var(--line);background:var(--bg);padding:var(--s-2) var(--s-4) calc(var(--s-2) + env(safe-area-inset-bottom))}
+.bar .btn{width:100%}
+.about{max-width:520px;width:calc(100% - 32px);padding:var(--s-5);border:1px solid var(--line2);border-radius:var(--r-3);background:var(--card);color:var(--text);font:inherit}
+.about::backdrop{background:rgba(0,0,0,.6)}
+.about h2{font-size:var(--fs-4);margin-bottom:var(--s-3)}
+.about p{color:var(--muted);line-height:1.6}
+.about .btn{margin-top:var(--s-4)}
+.toast{position:fixed;left:50%;bottom:46px;transform:translate(-50%,16px);background:var(--card3);border:1px solid var(--line2);color:var(--text);padding:var(--s-2) var(--s-4);border-radius:var(--r-2);font-size:var(--fs-3);line-height:1.5;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:60;box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(7,8,12,.9);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:none}
 
-/* ===== 12. Narrow screens ===== */
+/* ===== 10. Narrow screens ===== */
 @media (max-width:980px){
-  .hero{grid-template-columns:1fr;padding:40px 0 var(--s-5);gap:var(--s-6)}
-  .builder{grid-template-columns:1fr}
-  .panel{position:static}
-  .arena-grid{grid-template-columns:1fr}
-  .chart{height:240px}
-  .bar{display:block}
-  body{padding-bottom:86px}
-  body.nobar{padding-bottom:0}
-  .toast{bottom:100px}   /* stays clear of the bar at the foot of the screen */
-  .top-in{padding:10px 16px}
-  .wrap{padding:0 16px}
   #record{display:none}
-  .arena-card{padding:var(--s-4)}
+  .build{grid-template-columns:minmax(0,1fr) 300px}
+  .race{grid-template-columns:minmax(0,360px) minmax(0,1fr)}
 }
 @media (max-width:760px){
-  .board{padding-top:var(--s-5)}
-  .lb-tools{margin-top:var(--s-5)}
-  .seg,.search{width:100%}
-  .seg-b{flex:1;text-align:center}
+  .app{padding:var(--s-2) 0}
+  .wrap{padding:0 var(--s-4)}
+  /* the builder shows one step at a time: the stocks, then the basket */
+  .build{display:block}
+  .build-l,.build-r{height:100%;min-height:0}   /* in block layout the halves need their own height, or the list could not scroll inside */
+  .build[data-step="stocks"] .build-r,.build[data-step="basket"] .build-l{display:none}
+  .build-head{margin-bottom:var(--s-2)}
+  .build-head h1{font-size:var(--fs-4)}
+  .meta{display:none}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .tile{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"av tk" "px px" "sp sp";align-items:start}
+  .tile .av{align-self:center}
+  .tile .px{flex-direction:row;align-items:baseline;gap:var(--s-2);text-align:left;margin-top:var(--s-1)}
+  .tile .px b{font-size:var(--fs-4)}
+  /* the race stacks; the card is a download, so its place goes to the race */
+  .race{display:flex;flex-direction:column;gap:var(--s-3);overflow:auto}
+  .race-l{display:contents}
+  .race-l .card{display:none}
+  .race-r{order:1}
+  .race-l .acts{order:2;margin-top:auto}
+  .ret.big{font-size:var(--fs-6)}
+  .chart-wrap{flex:none;height:220px;min-height:220px}
+  .bar{display:block}
+  .toast{bottom:104px}
   .lb th,.lb td{padding-left:var(--s-3);padding-right:var(--s-3)}
   .lb .c-ow,.lb .c-age{display:none}
   .lb .c-rk{width:44px}.lb .c-rt{width:116px}
@@ -326,22 +335,20 @@ footer .wrap{max-width:1120px}
   .bk-h{white-space:normal;line-height:18px}
   .rb{width:72px}
   .lb-foot{justify-content:center}
-  .lb-empty{padding:48px var(--s-4)}
+  .lb-empty{padding:40px var(--s-4)}
 }
 @media (max-width:720px){
-  .top-in{flex-wrap:wrap;row-gap:var(--s-2)}
+  .top-in{flex-wrap:wrap;row-gap:var(--s-2);padding:var(--s-2) var(--s-4)}
   .top-left{display:contents}   /* brand and tabs become items of the bar itself, so the tabs drop to their own row */
   .tabs{order:3;flex:1 0 100%;justify-content:center}
   .tab{padding:var(--s-1) var(--s-3)}
 }
 @media (max-width:520px){
   .brand .tag{display:none}
-  .brand{font-size:var(--fs-3);gap:var(--s-2)}
-  .pill{padding:var(--s-1) 10px;gap:6px}
+  .brand{font-size:var(--fs-3)}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
-  html{scroll-behavior:auto}
   .tape-btn{display:none}   /* nothing moves, so there is nothing to pause */
 }
 </style>
@@ -365,62 +372,34 @@ footer .wrap{max-width:1120px}
 
 <div class="tape"><div class="tape-track" id="tape"></div><button class="tape-btn" id="tapeBtn" type="button" aria-label="Pause the price ticker" aria-pressed="false"></button></div>
 
-<main>
-  <section id="arena" class="arena wrap" hidden></section>
+<main class="app">
+  <section id="race" class="wrap race" hidden aria-labelledby="raceTitle"></section>
 
-  <section id="hero" class="wrap hero">
-    <div>
-      <p class="eyebrow">Tokenized stocks · prices read straight from Base</p>
-      <h1>Build a stock basket.<br>Challenge a friend.</h1>
-      <p class="sub">Nvidia, Apple, Tesla, SpaceX, Anthropic and more — US stocks tokenized on Base. Pick your stocks, set the weights, get your investor card, then send the challenge link. Whoever's basket wins the race, wins.</p>
-      <div class="hero-cta">
-        <a class="btn primary" href="#builder">Build my basket</a>
-        <a class="btn ghost" href="#how">How it works</a>
+  <section id="build" class="wrap build" data-step="stocks" aria-labelledby="buildTitle">
+    <div class="build-l">
+      <div class="build-head">
+        <h1 id="buildTitle">Build a basket. Challenge a friend.</h1>
+        <span class="meta" id="buildMeta"></span>
+        <span class="counter" id="counter" hidden>Racing <b id="counterName"></b> <span id="counterRet"></span><button class="x" id="btnCounterX" aria-label="Drop this challenge and build on your own"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></span>
       </div>
-      <ul class="steps" id="how">
-        <li><i>1</i><span><b>Pick stocks &amp; weights.</b> <span class="muted">Prices are onchain NAV feeds that update nearly 24/5 — even while Wall Street sleeps.</span></span></li>
-        <li><i>2</i><span><b>Get your investor card.</b> <span class="muted">Your mix reveals your personality — AI Maximalist, Diamond Hands and more.</span></span></li>
-        <li><i>3</i><span><b>Send the challenge.</b> <span class="muted">Your basket lives in the link. Friends race you from the same starting line.</span></span></li>
-      </ul>
-    </div>
-    <div class="hero-card">
-      <canvas id="exampleCard" class="card" width="1200" height="675" role="img" aria-label="Example investor card"></canvas>
-      <p class="card-hint" id="exampleHint">Example card · loading live onchain prices…</p>
-    </div>
-  </section>
-
-  <section id="builder" class="wrap builder">
-    <div>
-      <div class="sec-head">
-        <span class="kicker" id="buildKicker">Step 1</span>
-        <h2 id="buildTitle">Pick your stocks</h2>
-        <p id="buildSub"></p>
-        <p class="notice" id="buildNotice" role="status" hidden></p>
-      </div>
+      <p class="notice" id="buildNotice" role="status" hidden></p>
       <div class="grid" id="picker"></div>
     </div>
-    <aside>
+    <aside class="build-r">
       <div class="panel">
-        <span class="kicker">Step 2</span>
-        <h3>Your basket</h3>
-        <input class="name-input" id="bname" maxlength="28" placeholder="Name your basket (e.g. Moonshot 2030)" autocomplete="off">
-        <div class="persona" id="persona"></div>
+        <h2>Your basket</h2>
+        <input class="name-input" id="bname" maxlength="28" placeholder="Name your basket" autocomplete="off" aria-label="Basket name">
+        <div class="persona" id="persona" hidden></div>
         <div class="holdings" id="holdings"></div>
-        <div class="wsum"><span id="wsumText"></span><button class="link" id="btnEqual" hidden>Equal weight</button></div>
-        <button class="btn primary xl" id="btnCreate" disabled>Create basket &amp; get my link</button>
-        <p class="hint">No wallet, no signup. Your basket lives in the link.</p>
+        <div class="wsum" id="wsum" hidden><span id="wsumText"></span><button class="link" id="btnEqual" hidden>Equal weight</button></div>
+        <button class="btn primary xl" id="btnCreate" disabled>Create basket</button>
       </div>
     </aside>
   </section>
 
   <section id="board" class="wrap board" hidden aria-labelledby="boardTitle">
     <div class="lb-head">
-      <div>
-        <span class="lb-cap">Onchain · Base</span>
-        <h1 id="boardTitle">Leaderboard</h1>
-        <p>Every basket saved onchain on Base, ranked live by return since its own start. The prices come straight from the chain.</p>
-        <p class="lb-meta" id="boardMeta" role="status"></p>
-      </div>
+      <div><h1 id="boardTitle">Leaderboard</h1><p class="lb-meta" id="boardMeta" role="status"></p></div>
       <div class="lb-actions">
         <button class="btn" id="btnMine" hidden>My rank</button>
         <button class="btn primary" id="btnBuild">Build a basket</button>
@@ -439,28 +418,32 @@ footer .wrap{max-width:1120px}
         <button type="button" class="x" id="boardQx" aria-label="Clear search" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
       </label>
     </div>
+    <div class="lb-status" id="boardState" hidden></div>
     <div class="lb-card">
-      <div class="lb-status" id="boardState" hidden></div>
       <table class="lb" id="boardTable">
         <thead><tr><th class="c-rk" scope="col" aria-label="Rank">#</th><th scope="col">Basket</th><th class="c-ow" scope="col">Owner</th><th class="c-age" scope="col">Age</th><th class="c-rt" scope="col" aria-sort="descending">Return</th></tr></thead>
         <tbody id="boardRows"></tbody>
       </table>
       <div class="lb-empty" id="boardEmpty" hidden></div>
     </div>
-    <div class="lb-foot" id="boardFoot"></div>
-    <p class="lb-note">Ranking is the return since each basket's own start, on live onchain NAV prices; whatever a basket keeps in cash earns nothing. The board holds the newest 500 baskets and refreshes every two minutes. <a id="boardContract" href="#" target="_blank" rel="noopener">Contract on Base<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></p>
+    <div class="lb-foot"><div id="boardFoot"></div><a class="lb-link" id="boardContract" href="#" target="_blank" rel="noopener">Contract on Base<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></div>
   </section>
 </main>
 
-<div class="bar"><button class="btn primary xl" id="btnCreateM" disabled>Create basket &amp; get my link</button></div>
+<div class="bar"><button class="btn primary xl" id="btnStep"></button></div>
 
-<footer><div class="wrap">
-  <p class="foot-text"><b class="foot-name">Basket Battle</b> is a game, not a brokerage. It never takes custody of funds and executes no trades. Prices are Chainlink total-return NAV reference values read directly from Base mainnet; the feeds behind them run 24/5 and hold the last close on weekends and holidays. Nothing here is investment advice. Coinbase Tokenized Stocks are offered only to eligible persons outside the US. Built for Stocks Maxxing Season.</p>
-</div></footer>
+<footer class="foot"><div class="wrap foot-in"><span>A game, not a brokerage. Not investment advice.</span><button class="link" id="btnAbout">About &amp; prices</button></div></footer>
+
+<dialog class="about" id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">About Basket Battle</h2>
+  <p>Basket Battle is a game, not a brokerage. It never takes custody of funds and executes no trades. Prices are Chainlink total-return NAV reference values read directly from Base mainnet; the feeds behind them run 24/5 and hold the last close on weekends and holidays. Nothing here is investment advice. Coinbase Tokenized Stocks are offered only to eligible persons outside the US.</p>
+  <button class="btn" id="btnAboutClose">Close</button>
+</dialog>
 
 <canvas id="confetti"></canvas>
 <div class="toast" id="toast"></div>
 <noscript><p class="noscript">Basket Battle needs JavaScript to read prices from Base.</p></noscript>
+
 
 <script>
 (() => {
@@ -485,7 +468,6 @@ const STOCKS = [
   { s:"INTCc",  n:"Intel",     full:"Intel Corporation",                      t:"0xB2000000000000000000004AFF16039bA04bdFBc", f:"0xAB657C39bac0D5886250D70849e2E3E008F2EECB", c:"#0068B5", tags:["chip","turn"] },
   { s:"SNDKc",  n:"SanDisk",   full:"Sandisk Corporation",                    t:"0xb200000000000000000000397293Cb8cda9a10c5", f:"0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA", c:"#E01B24", tags:["chip","turn"] },
 ];
-const TOTAL_LISTED = 415;
 const EXTRA_COLORS = ["#a78bfa","#34d399","#f472b6","#fbbf24","#60a5fa","#fb7185","#2dd4bf","#c084fc"];
 const MC3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
 const RPCS = ["https://mainnet.base.org", "https://1rpc.io/base", "https://base.drpc.org", "https://base.meowrpc.com"];
@@ -516,7 +498,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">
 const FONT = 'Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
 const DISPLAY = 'Bricolage,' + FONT;   // headline face, on the page and on the shareable card
 const fmtUsd = p => "$" + Number(p).toLocaleString("en-US", { minimumFractionDigits:2, maximumFractionDigits:2 });
-const fmtPct = (v, sign = true) => (sign && v > 0 ? "+" : "") + Number(v).toFixed(2) + "%";
+const fmtPct = (v, sign = true) => { const t = Number(v).toFixed(2); return (sign && v > 0 ? "+" : "") + (t === "-0.00" ? "0.00" : t) + "%"; };
 const signCls = v => (v > 0.005 ? "up" : v < -0.005 ? "down" : "flat");
 const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
 const ink = c => (lum(c) > 0.6 ? "#0a0c12" : "#ffffff");
@@ -570,6 +552,8 @@ const ICONS = {
   play:   "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
   x:      "M18 6 6 18 M6 6l12 12",
   split:  "M16 3h5v5 M8 3H3v5 M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3 M15 9l6-6",
+  arrowRight: "M5 12h14 M12 5l7 7-7 7",
+  arrowLeft:  "M19 12H5 M12 19l-7-7 7-7",
 };
 /** The icon as inline SVG in the current text colour. Smaller icons get a slightly thicker stroke so they stay legible. */
 const iconSvg = (name, size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${size <= 16 ? 2 : size <= 20 ? 1.9 : 1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICONS[name]}"/></svg>`;
@@ -589,7 +573,7 @@ const S = {
   view: null,          // { mine:boolean, a:basket, b:basket|null }
   series: null, ready: false, fresh: 0, busy: false, counted: false,
   board: [], boardAt: 0, boardBusy: false, boardErr: false, boardSlow: false, boardSlowT: 0, boardSig: "", boardRange: "all", boardPage: 1, boardQ: "", boardEnter: false,   // onchain leaderboard page
-  page: "app", busyChain: false, wallet: "",
+  page: "app", step: "stocks", countering: false, busyChain: false, wallet: "",   // step: which half of the builder a narrow screen shows; countering: building an answer to a challenge
 };
 const stock = s => S.stocks.find(x => x.s === s) || S.stocks.find(x => x.s.toUpperCase() === String(s).toUpperCase());
 function personaOf(h) {
@@ -781,7 +765,7 @@ async function tryRefreshUniverse() {
     fresh.forEach((e, i) => { const m = meta.get(String(e.contract_address).toLowerCase()); if (!m || !m.symbol) return; added++; S.stocks.push({ ...STOCKS[0], core:false, s:String(m.symbol), n:shortName(m.name), full:String(m.name || ""), t:e.contract_address, f:e.nav_feed_address, c:EXTRA_COLORS[i % EXTRA_COLORS.length], tags:["new"], price:null, updated:0, roundId:null, mul:1, rm:new Map(), rounds:[], kmin:Infinity, kmax:0, fetched:0, d24:null, dirty:false }); });
     if (!added) return 0;
     buildStatic(); renderBasket(); updateTiles();
-    $("#buildSub").textContent = buildSubText();
+    setBuildMeta();
     try { await loadSnapshot(); updateTiles(); } catch (e) {}
     return added;
   } catch (e) { return 0; }
@@ -853,6 +837,9 @@ function drawChart(cv, T, series, colors, labels, startTs) {
     const sx = X(T[s0]);
     x.setLineDash([3, 4]); x.strokeStyle = "rgba(255,255,255,.3)"; x.beginPath(); x.moveTo(sx, pt); x.lineTo(sx, H - pb); x.stroke(); x.setLineDash([]);
     x.fillStyle = "#fff"; x.beginPath(); x.arc(sx, Y(0), 3.5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "rgba(255,255,255,.6)"; x.font = "600 12px " + FONT; x.textBaseline = "middle";
+    const left = sx < (pl + W - pr) / 2;   // the word sits on the roomier side of the line, in the band above the data
+    x.textAlign = left ? "left" : "right"; x.fillText("Start", sx + (left ? 8 : -8), 10);
   }
   const ends = pct.map((s, si) => ({ si, y:Y(s[n - 1]), v:s[n - 1] })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 24) ends[i].y = ends[i - 1].y + 24;
@@ -960,12 +947,13 @@ function drawCard(cv, m) {
 }
 
 /* ===== 10. UI: static parts ===== */
-const buildSubText = () => `${S.stocks.length} stocks have a live onchain price feed today — of ${TOTAL_LISTED} US stocks tokenized on Base. Prices are Chainlink NAV values read directly from Base. No wallet needed.`;
+/** One line above the list: how many stocks can be picked right now. */
+const setBuildMeta = () => { $("#buildMeta").textContent = `${S.stocks.length} with a live price on Base`; };
 function buildStatic() {
   $("#tape").innerHTML = ["a", "b"].map(k => S.stocks.map(s => `<span class="tp"><b>${esc(s.s)}</b><span id="tp-${k}-${s.s}">…</span></span>`).join("")).join("");
-  $("#picker").innerHTML = S.stocks.map(s => `<button class="tile" id="tile-${s.s}" data-s="${s.s}" aria-pressed="false"><span class="wchip" id="wc-${s.s}"></span><i class="av" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i><span class="tk"><b>${esc(s.s)}</b><small title="${esc(s.full)}">${esc(s.n)}</small></span><span class="px"><b id="px-${s.s}">…</b><small class="chg" id="chg-${s.s}">24h …</small></span><canvas class="spark" id="sp-${s.s}" width="240" height="60"></canvas></button>`).join("");
+  $("#picker").innerHTML = S.stocks.map(s => `<button class="tile" id="tile-${s.s}" data-s="${s.s}" aria-pressed="false"><i class="av" style="--c:${s.c};--t:${ink(s.c)}" aria-hidden="true">${s.s[0]}</i><span class="tk"><b>${esc(s.s)}</b><small title="${esc(s.full)}">${esc(s.n)}</small></span><span class="px"><b id="px-${s.s}">…</b><small class="chg" id="chg-${s.s}" title="Change over 24 hours">…</small></span><span class="srow"><span class="wchip" id="wc-${s.s}"></span><canvas class="spark" id="sp-${s.s}" width="240" height="48" aria-hidden="true"></canvas></span></button>`).join("");
   $$("#picker .tile").forEach(t => t.addEventListener("click", () => togglePick(t.dataset.s)));
-  $("#buildSub").textContent = buildSubText();
+  setBuildMeta();
 }
 function spark(cv, s) {
   if (!cv) return;
@@ -990,7 +978,7 @@ function updateTiles() {
     t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on));
     $(`#px-${s.s}`, t).textContent = s.price != null ? fmtUsd(s.price) : "–";
     const c = $(`#chg-${s.s}`, t);
-    if (s.d24 != null) { c.textContent = fmtPct(s.d24 * 100) + " 24h"; c.className = "chg " + signCls(s.d24 * 100); } else { c.textContent = "24h …"; c.className = "chg flat"; }
+    if (s.d24 != null) { c.textContent = fmtPct(s.d24 * 100); c.className = "chg " + signCls(s.d24 * 100); } else { c.textContent = "…"; c.className = "chg flat"; }
     spark($(`#sp-${s.s}`, t), s);
     for (const k of ["a", "b"]) { const e = $(`#tp-${k}-${s.s}`); if (e) e.innerHTML = s.price != null ? `${fmtUsd(s.price)} <span class="chg ${s.d24 == null ? "flat" : signCls(s.d24 * 100)}">${s.d24 == null ? "" : fmtPct(s.d24 * 100)}</span>` : "…"; }
   }
@@ -1039,8 +1027,9 @@ function norm() { return [...S.picked.entries()].filter(([, w]) => w > 0).map(([
 const roomFor = sym => 100 - (pickedSum() - (S.picked.get(sym) || 0));
 function renderBasket() {
   const es = norm(), P = PERSONAS[es.length ? personaOf(es.map(([s, w]) => ({ s, w }))) : "balanced"];
-  $("#persona").innerHTML = `<span class="pe">${iconSvg(P.i, 20)}</span><div><b>${P.t}</b><small>${es.length ? P.d : "Pick stocks to reveal your investor personality"}</small></div>`;
-  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">${iconSvg("x", 16)}</button></div>`).join("") : logoSvg(46) + `<div class="empty">Nothing here yet.<br>Tap stocks on the left to add them.</div>`;
+  $("#persona").hidden = !es.length;
+  $("#persona").innerHTML = `<span class="pe">${iconSvg(P.i, 16)}</span><b title="${esc(P.d)}">${P.t}</b>`;
+  $("#holdings").innerHTML = es.length ? es.map(([s, w]) => `<div class="hold"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}">${s[0]}</i><div class="hmain"><b>${esc(s)}</b><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">${iconSvg("x", 16)}</button></div>`).join("") : `<div class="empty">No stocks yet.<br>Pick one to add it.</div>`;
   $$("#holdings input[type=range]").forEach(r => r.addEventListener("input", () => {
     const v = Math.min(Number(r.value), roomFor(r.dataset.s));   // moving one slider touches nothing else
     if (v !== Number(r.value)) r.value = v;
@@ -1054,30 +1043,41 @@ function renderBasket() {
 function refreshWeights() {
   const es = norm(), used = pickedSum();
   es.forEach(([s, w]) => { const e = $(`[data-w="${s}"]`); if (e) e.textContent = Math.round(w * 100) + "%"; const c = $(`#wc-${s}`); if (c) c.textContent = Math.round(w * 100) + "%"; });
-  $("#wsumText").textContent = es.length ? `${es.length} holding${es.length > 1 ? "s" : ""} · ${used}% invested${used < 100 ? ` · ${100 - used}% in cash` : ""}` : "";
-  const label = S.challenge ? "Lock it in & race" : "Create basket & get my link";
-  [$("#btnCreate"), $("#btnCreateM")].forEach(b => { b.disabled = !es.length || S.busy; b.textContent = label; });
+  $("#wsum").hidden = !es.length;
+  $("#wsumText").textContent = `${used}% invested${used < 100 ? ` · ${100 - used}% in cash` : ""}`;
+  const b = $("#btnCreate"); b.disabled = !es.length || S.busy; b.textContent = S.challenge ? "Start the race" : "Create basket";
+  setStep(S.step);
+}
+/** A narrow screen shows one half of the builder at a time: the list of stocks, then the basket. */
+function setStep(step) {
+  S.step = step; $("#build").dataset.step = step;
+  const n = S.picked.size, b = $("#btnStep"), stocks = step === "stocks";
+  b.className = "btn xl" + (stocks ? " primary" : "");
+  b.innerHTML = stocks ? `Your basket${n ? ` · ${n} stock${n > 1 ? "s" : ""}` : ""}${iconSvg("arrowRight", 18)}` : `${iconSvg("arrowLeft", 18)}Back to stocks`;
 }
 
 /* ===== 11. UI: arena (challenge / result / battle) ===== */
 const chipHTML = b => b.h.map(x => { const s = stock(x.s), r = s.price ? (s.price / x.start - 1) * 100 : null; return `<span class="chip"><i class="av sm" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i>${esc(s.s)} <b>${Math.round(x.w * 100)}%</b>${r == null ? "" : `<span class="${signCls(r)}">${fmtPct(r)}</span>`}</span>`; }).join("");
-const chartHTML = `<div class="chart-wrap"><canvas class="chart" role="img" aria-label="Race chart: the return of each basket since its start, on onchain prices"></canvas><div class="guide" hidden></div><div class="tip" hidden></div></div><p class="note" id="loadNote">Reading price history from Base…</p>`;
-const titleHTML = (b, p) => `<div class="ptag">${iconSvg(p.i, 16)}<span>${p.t}</span></div><h1 class="ac-name">${esc(b.name)}<small>${b.h.length} holding${b.h.length > 1 ? "s" : ""}</small></h1>`;
-const actsHTML = kind => kind === "battle" ? `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy battle link</button><button class="btn" id="btnDl">Download card</button><button class="btn" id="btnChain" title="Costs under a cent of gas on Base">Save onchain</button>` : `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy challenge link</button><button class="btn" id="btnDl">Download card</button><button class="btn" id="btnChain" title="Costs under a cent of gas on Base">Save onchain</button><button class="btn ghost" id="btnNew">Start over</button>`;
+const chartHTML = `<div class="chart-wrap"><canvas class="chart" role="img" aria-label="Race chart: the return of each basket since its start, on onchain prices"></canvas><div class="guide" hidden></div><div class="tip" hidden></div><p class="chart-load" id="loadNote">Reading the race from Base…</p></div>`;
+const titleHTML = (b, p) => `<div class="ptag" id="ptag">${iconSvg(p.i, 16)}<span>${p.t}</span></div><h1 class="race-name" id="raceTitle">${esc(b.name)}<small>${b.h.length} holding${b.h.length > 1 ? "s" : ""}</small></h1>`;
+const actsHTML = () => `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy link</button><button class="btn" id="btnDl">Download card</button><button class="btn" id="btnChain" title="Costs under a cent of gas on Base">Add to leaderboard</button><button class="btn ghost" id="btnNew">New basket</button>`;
+/** The race screen: the shareable card and what can be done with it on the left, the race itself on the right. */
 function arenaHTML(v) {
   const a = v.a, b = v.b, pa = PERSONAS[personaOf(a.h)];
-  if (v.mine && b) return `<div class="arena-card"><div class="arena-grid"><div><canvas id="card" class="card" role="img" aria-label="Battle card"></canvas><div class="acts">${actsHTML("battle")}</div></div><div>${titleHTML(a, pa)}<div class="versus"><div class="vs-side" id="sideA"><small>You</small><b class="ret" id="retA">…</b></div><div class="vs-mid">VS</div><div class="vs-side" id="sideB"><small>${esc(b.name)}</small><b class="ret" id="retB">…</b></div></div><div id="lead"></div>${chartHTML}<div class="chips">${chipHTML(a)}</div><p class="note" id="mktNote"></p><div class="acts"><button class="btn" id="btnNew">New battle</button></div></div></div></div>`;
-  if (v.mine) return `<div class="arena-card"><div class="arena-grid"><div><canvas id="card" class="card" role="img" aria-label="Investor card"></canvas><div class="acts">${actsHTML("single")}</div></div><div>${titleHTML(a, pa)}<div class="score"><b class="ret big" id="retA">…</b><span class="muted" id="sinceA"></span></div>${chartHTML}<div class="chips">${chipHTML(a)}</div><p class="note" id="mktNote"></p></div></div></div>`;
-  return `<div class="arena-card"><p class="eyebrow tight">${b ? "Battle in progress" : "Challenge received"}</p>${titleHTML(a, pa)}${b ? `<div class="versus"><div class="vs-side" id="sideA"><small>${esc(a.name)}</small><b class="ret" id="retA">…</b></div><div class="vs-mid">VS</div><div class="vs-side" id="sideB"><small>${esc(b.name)}</small><b class="ret" id="retB">…</b></div></div><div class="chips tight">${chipHTML(a)}${chipHTML(b)}</div>` : `<div class="score"><b class="ret big" id="retA">…</b><span class="muted" id="sinceA"></span></div><div class="chips">${chipHTML(a)}</div>`}${chartHTML}<p class="note" id="mktNote"></p><div class="acts"><button class="btn primary" id="btnCounter">Build your counter-basket ↓</button></div></div>`;
+  const score = b
+    ? `<div class="versus"><div class="vs-side" id="sideA"><small>${v.mine ? "You" : esc(a.name)}</small><b class="ret" id="retA">…</b></div><div class="vs-mid">VS</div><div class="vs-side" id="sideB"><small>${esc(b.name)}</small><b class="ret" id="retB">…</b></div></div>`
+    : `<div class="score"><b class="ret big" id="retA">…</b><span class="since" id="sinceA"></span></div>`;
+  const acts = v.mine ? actsHTML() : `<button class="btn primary" id="btnCounter">Build your counter-basket</button>`;
+  return `<div class="race-l"><canvas id="card" class="card" role="img" aria-label="Basket card"></canvas><div class="acts">${acts}</div></div><div class="race-r">${titleHTML(a, pa)}${score}${v.mine && b ? `<div id="lead"></div>` : ""}${chartHTML}<div class="chips" id="chips">${chipHTML(a)}${b ? chipHTML(b) : ""}</div></div>`;
 }
 function renderArena() {
-  const v = S.view, el = $("#arena");
-  if (!v) { el.hidden = true; el.innerHTML = ""; return; }
+  const v = S.view, el = $("#race");
+  if (!v || S.countering) { el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false; el.innerHTML = arenaHTML(v);
   const on = (id, fn) => { const e = $(id); if (e) e.addEventListener("click", fn); };
   on("#btnX", shareX); on("#btnCopy", copyLink); on("#btnDl", downloadCard); on("#btnNew", resetAll); on("#btnChain", saveOnchain);
   if (!BOARD) { const b = $("#btnChain"); if (b) b.hidden = true; }   // nothing to save to until the contract is deployed
-  on("#btnCounter", () => $("#builder").scrollIntoView({ behavior:"smooth" }));
+  on("#btnCounter", () => { S.countering = true; setStep("stocks"); applyRoute(); });
   bindChartHover($(".chart", el));
 }
 const retOf = i => { const s = S.series && S.series.series[i]; return s && s.length ? (s[s.length - 1] - 1) * 100 : null; };
@@ -1104,19 +1104,22 @@ function updateArena() {
   const eA = $("#retA"); if (eA) { eA.textContent = ra == null ? "…" : fmtPct(ra); eA.className = "ret " + ($("#sideA") ? "" : "big ") + signCls(ra); }
   const eB = $("#retB"); if (eB) { eB.textContent = rb == null ? "…" : fmtPct(rb); eB.className = "ret " + signCls(rb); }
   const eS = $("#sinceA"); if (eS) eS.textContent = `since ${dhm(v.a.t)} · ${span(v.a.t, Date.now() / 1000)} · ${live ? "live" : "frozen"}`;
+  const eC = $("#counterRet"); if (eC && ra != null) { eC.textContent = fmtPct(ra); eC.className = signCls(ra); }
+  const pt = $("#ptag"), P0 = PERSONAS[personaOf(v.a.h)], ch = $("#chips");   // both depend on chain data that can arrive after the screen was drawn
+  if (pt) pt.innerHTML = `${iconSvg(P0.i, 16)}<span>${P0.t}</span>`;
+  if (ch) ch.innerHTML = chipHTML(v.a) + (v.b ? chipHTML(v.b) : "");
   if (v.mine && v.b && ra != null && rb != null) {
     const d = ra - rb, L = $("#lead");
     L.className = "lead " + (Math.abs(d) < 0.005 ? "tie" : d > 0 ? "" : "lose");
-    L.textContent = Math.abs(d) < 0.005 ? "Dead even — the next price move decides" : d > 0 ? `You're winning by ${fmtPct(d, false)}` : `Behind by ${fmtPct(-d, false)} — the market isn't done`;
+    L.textContent = Math.abs(d) < 0.005 ? "Dead even" : d > 0 ? `You lead by ${fmtPct(d, false)}` : `You trail by ${fmtPct(-d, false)}`;
     $("#sideA").classList.toggle("win", d > 0.005); $("#sideB").classList.toggle("win", d < -0.005);
     if (!S.counted) { S.counted = true; bump(Math.abs(d) < 0.005 ? 0 : d > 0 ? 1 : -1); if (d > 0.005) confetti(); }
   }
-  const re = reopenAt(Date.now());
-  const N = $("#mktNote"); if (N) N.textContent = (live ? "Onchain NAV prices update nearly 24/5 — nights and pre-market included. Refreshes every 20s." : "Price feeds are paused (weekend or holiday) and hold the last close. Whatever moved since the start is already scored; the rest of the race goes live" + (re ? ` when trading reopens ${reopenLabel(re)}` : "") + ".") + " Dimmed line: how this mix traded in the hour before the start.";
   const ln = $("#loadNote"); if (ln) ln.remove();
-  const cv = $(".chart", $("#arena"));
+  const cv = $(".chart", $("#race"));
   if (cv) drawChart(cv, se.T, v.b ? [se.series[0], se.series[1]] : [se.series[0]], v.b ? ["#6b8aff", "#ffb224"] : ["#6b8aff"], v.b ? [v.a.name, v.b.name] : [v.a.name], v.a.t);
-  if (v.mine) drawCard($("#card"), { b:v.a, opp:v.b || null, ret:ra, oppRet:rb, since:`SINCE ${dhm(v.a.t)}`, foot:v.b ? "Think you can beat us both? Build your counter-basket →" : "Think you can beat it? Build your counter-basket →", host:isLocal() ? "" : location.host });
+  const card = $("#card");   // the same card whoever is looking: it is what gets posted
+  if (card) drawCard(card, { b:v.a, opp:v.b || null, ret:ra, oppRet:rb, since:`SINCE ${dhm(v.a.t)}`, foot:v.b ? "Think you can beat us both? Build your counter-basket →" : "Think you can beat it? Build your counter-basket →", host:isLocal() ? "" : location.host });
 }
 function bump(k) { try { const r = JSON.parse(localStorage.getItem("bb_record") || '{"w":0,"l":0}'); if (k > 0) r.w++; if (k < 0) r.l++; localStorage.setItem("bb_record", JSON.stringify(r)); showRecord(); } catch (e) {} }
 function showRecord() { try { const r = JSON.parse(localStorage.getItem("bb_record") || "null"), e = $("#record"); e.hidden = !r || !(r.w + r.l); if (!e.hidden) e.textContent = `Battle record ${r.w}W–${r.l}L`; } catch (e) {} }
@@ -1154,13 +1157,12 @@ async function createBasket() {
       b.h.forEach(x => { const s = stock(x.s); x.start = priceAt(s, b.t) ?? s.price; });
     } else b.h.forEach(x => { x.start = stock(x.s).price; });
     if (b.h.some(x => !(x.start > 0))) throw new Error("Price not available yet");
-    S.counted = false;
+    S.counted = false; S.countering = false;
     S.view = { mine:true, a:b, b:S.challenge || null };
     history.replaceState(null, "", myHash());
     document.title = `${b.name} · Basket Battle`;
     await refreshView();
-    applyRoute();
-    $("#arena").scrollIntoView({ behavior:"smooth", block:"start" });
+    applyRoute();   // the race takes the place of the builder
   } catch (e) { toast("Couldn't read prices from Base — try again"); }
   finally { S.busy = false; refreshWeights(); }
 }
@@ -1170,24 +1172,26 @@ async function refreshView() {
   await Promise.all(list.map(s => ensureHistory(s, v.a.t - PRE)));
   S.series = computeSeries([v.a, v.b].filter(Boolean), v.a.t, v.a.t - PRE);
 }
+/** Shows one of the three screens: the leaderboard page, the race, or (while answering a challenge) the builder. */
 function applyRoute() {
-  const v = S.view, board = S.page === "board";
-  $("#hero").hidden = !!v || board;
-  $("#builder").hidden = board;
-  $("#board").hidden = !board;
-  $(".bar").hidden = board; document.body.classList.toggle("nobar", board);   // no "create basket" bar on the leaderboard
+  const v = S.view, board = S.page === "board", race = !!v && !S.countering;
+  $("#race").hidden = !race; $("#build").hidden = race || board; $("#board").hidden = !board;
+  $(".bar").hidden = board || race;
   $$("[data-nav]").forEach(a => a.dataset.nav === (board ? "board" : "app") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (board) { renderBoard(); return; }
-  $("#buildKicker").textContent = S.challenge ? "Your move" : v ? "Edit" : "Step 1";
-  $("#buildTitle").textContent = S.challenge ? "Build your counter-basket" : v ? "Tweak your basket" : "Pick your stocks";
+  const c = !!S.challenge && !race;   // the builder is answering someone's basket
+  $("#buildTitle").textContent = c ? "Build your counter-basket." : "Build a basket. Challenge a friend.";
+  $("#counter").hidden = !c;
+  if (c) { const r0 = retOf(0); $("#counterName").textContent = S.challenge.name; $("#counterRet").textContent = r0 == null ? "" : fmtPct(r0); $("#counterRet").className = signCls(r0); }
+  setStep(S.step);
   renderArena();
-  if (v) updateArena(); else S.series = null;
+  if (race) updateArena(); else if (!S.countering) S.series = null;
 }
 function route() {
   const p = fromHash(), lb = location.hash.match(/^#\/leaderboard(?:\/(24h|7d))?(?:\/(\d+))?\/?$/);
   S.page = lb ? "board" : "app";
   if (lb) { S.boardRange = lb[1] || "all"; S.boardPage = Math.max(1, Number(lb[2]) || 1); S.boardQ = ""; S.boardEnter = true; $("#boardQ").value = ""; $("#boardQx").hidden = true; }
-  S.challenge = null; S.view = null; S.series = null; S.picked.clear();
+  S.challenge = null; S.view = null; S.series = null; S.countering = false; S.picked.clear();
   if (p) {
     const a = basketFromPayload(p), b = p.vs ? basketFromPayload(p.vs) : null;
     if (a.h.length) { S.view = { mine:false, a, b:b && b.h.length ? b : null }; S.challenge = a; document.title = `${a.name} · Basket Battle`; }
@@ -1197,20 +1201,7 @@ function route() {
   if (S.view) refreshView().then(updateArena).catch(() => toast("Couldn't load history from Base"));
   else if (lb) loadBoard();
 }
-function resetAll() { history.replaceState(null, "", location.pathname + location.search); $("#bname").value = ""; route(); scrollTo({ top:0, behavior:"smooth" }); }
-
-/* ===== 13. Example card in the hero (real last-24h moves of a fixed basket) ===== */
-/** The hero card before prices arrive. */
-function drawExamplePlaceholder() {
-  drawCard($("#exampleCard"), { b:{ name:"The AI All-Stars", h:[{ s:"NVDAc", w:.4 }, { s:"ANTc", w:.25 }, { s:"MSFTc", w:.2 }, { s:"TSLAc", w:.15 }] }, opp:null, ret:null, since:"EXAMPLE CARD", foot:"Build yours · share it · challenge a friend" });
-}
-function drawExample() {
-  const h = [["NVDAc", 40], ["ANTc", 25], ["MSFTc", 20], ["TSLAc", 15]].map(([s, w]) => ({ s, w:w / 100 }));
-  if (h.some(x => stock(x.s).d24 == null)) return;
-  const ret = h.reduce((a, x) => a + x.w * stock(x.s).d24, 0) * 100;
-  drawCard($("#exampleCard"), { b:{ name:"The AI All-Stars", h }, opp:null, ret, since:"EXAMPLE CARD · LAST 24H", foot:"Build yours · share it · challenge a friend" });
-  $("#exampleHint").textContent = "Example card · the return is this basket's real last 24h on Base";
-}
+function resetAll() { history.replaceState(null, "", location.pathname + location.search); $("#bname").value = ""; setStep("stocks"); route(); }
 
 /* ===== 14. Onchain leaderboard (BasketBoard on Base) =====
    A basket is saved by its owner's wallet; the board is read back with plain calls, so no server is involved. */
@@ -1290,7 +1281,7 @@ function renderBoard() {
   let html = "", box = "", foot = "";
   if (waiting || pricing) html = SKELETON;
   else if (!S.board.length && S.boardErr) box = `<div class="lb-empty"><h2>Couldn't read the board from Base</h2><p>The public nodes didn't answer, so nothing is lost: the board itself lives onchain. Try again in a moment.</p><button class="btn" data-act="retry">Try again</button></div>`;
-  else if (!S.board.length) box = `<div class="lb-empty"><span class="lb-ic">${logoSvg(36)}</span><h2>No basket on the board yet</h2><p>Build one and press "Save onchain". It costs under a cent on Base, and the first basket takes rank 1.</p><button class="btn primary" data-act="build">Build the first basket</button></div>`;
+  else if (!S.board.length) box = `<div class="lb-empty"><h2>No basket on the board yet</h2><p>Be the first: build one and add it. It costs under a cent on Base.</p><button class="btn primary" data-act="build">Build the first basket</button></div>`;
   else if (!ranked.length) box = `<div class="lb-empty"><h2>No basket started ${range === "24h" ? "in the last 24 hours" : "in the last 7 days"}</h2><p>Every saved basket is older than that. Widen the window to see them.</p><button class="btn" data-act="all">See all time</button></div>`;
   else if (!rows.length) box = `<div class="lb-empty"><h2>No basket matches “${esc(q)}”</h2><p>Try a basket name, a ticker or a wallet address.</p><button class="btn" data-act="clear">Clear search</button></div>`;
   else {
@@ -1315,7 +1306,7 @@ async function findMine() {
   if (!S.wallet) { try { S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0]; } catch (e) { return; } }
   const me = S.wallet.toLowerCase(), now = Date.now() / 1000;
   const rank = S.board.map(e => ({ e, r:boardReturn(e) })).filter(x => x.r != null).sort((a, b) => b.r - a.r).findIndex(x => x.e.owner === me);
-  if (rank < 0) return toast(S.boardBusy || !S.boardAt ? "Still reading the board. Try again in a second." : "You haven't saved a basket yet. Build one and press Save onchain.");
+  if (rank < 0) return toast(S.boardBusy || !S.boardAt ? "Still reading the board. Try again in a second." : "You haven't added a basket yet. Build one and press Add to leaderboard.");
   S.boardQ = ""; $("#boardQ").value = ""; S.boardRange = "all"; S.boardPage = Math.floor(rank / BOARD_PAGE) + 1;
   history.replaceState(null, "", location.pathname + location.search + boardHash("all", S.boardPage));
   S.boardSig = ""; renderBoard();
@@ -1370,19 +1361,23 @@ async function saveOnchain() {
 let polling = false;
 async function poll() {
   if (polling || !S.ready) return; polling = true;
-  try { await loadSnapshot(); updateTiles(); netStatus(); if (S.view) { await refreshView(); updateArena(); } await loadBoard().catch(() => {}); } catch (e) {} finally { polling = false; }
+  try { await loadSnapshot(); updateTiles(); netStatus(); if (S.view && !S.countering) { await refreshView(); updateArena(); } await loadBoard().catch(() => {}); } catch (e) {} finally { polling = false; }
 }
 async function boot() {
-  $(".brand").insertAdjacentHTML("afterbegin", logoSvg(28, 'class="mark"', true));
-  $(".foot-text").insertAdjacentHTML("afterbegin", logoSvg(22, 'class="foot-logo"'));
+  $(".brand").insertAdjacentHTML("afterbegin", logoSvg(24, 'class="mark"', true));
   installIcons();
   buildStatic(); renderBasket(); showRecord();
   $("#btnEqual").addEventListener("click", () => { const each = Math.floor(100 / S.picked.size); [...S.picked.keys()].forEach(s => S.picked.set(s, each)); renderBasket(); updateTiles(); });
-  $("#btnCreate").addEventListener("click", createBasket); $("#btnCreateM").addEventListener("click", createBasket);
+  $("#btnCreate").addEventListener("click", createBasket);
+  $("#btnStep").addEventListener("click", () => setStep(S.step === "stocks" ? "basket" : "stocks"));
+  $("#btnCounterX").addEventListener("click", resetAll);
+  $("#btnAbout").addEventListener("click", () => $("#about").showModal());
+  $("#btnAboutClose").addEventListener("click", () => $("#about").close());
+  $("#about").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // a click on the dimmed page closes it
   $("#brand").addEventListener("click", e => { e.preventDefault(); resetAll(); });
   // the price tape moves for longer than five seconds, so it can be stopped
   const tapeBtn = $("#tapeBtn"), tape = $(".tape");
-  const setTape = () => { const off = tape.classList.contains("paused"); tapeBtn.innerHTML = iconSvg(off ? "play" : "pause", 16); tapeBtn.setAttribute("aria-pressed", String(off)); tapeBtn.setAttribute("aria-label", off ? "Resume the price ticker" : "Pause the price ticker"); };
+  const setTape = () => { const off = tape.classList.contains("paused"); tapeBtn.innerHTML = iconSvg(off ? "play" : "pause", 14); tapeBtn.setAttribute("aria-pressed", String(off)); tapeBtn.setAttribute("aria-label", off ? "Resume the price ticker" : "Pause the price ticker"); };
   tapeBtn.addEventListener("click", () => { tape.classList.toggle("paused"); setTape(); }); setTape();
   addEventListener("hashchange", route);
   addEventListener("resize", () => { netStatus(); if (S.view) updateArena(); });
@@ -1400,13 +1395,10 @@ async function boot() {
     else if (b.dataset.act === "build") resetAll();
     else if (b.dataset.act === "all") goBoard("all", 1);
     else if (b.dataset.act === "clear") { bq.value = ""; bq.dispatchEvent(new Event("input")); bq.focus(); }
-    else if (b.dataset.p) { goBoard(S.boardRange, Number(b.dataset.p)); setTimeout(() => $(".lb-card").scrollIntoView({ behavior:"smooth", block:"start" }), 20); }
+    else if (b.dataset.p) { goBoard(S.boardRange, Number(b.dataset.p)); $(".lb-card").scrollTop = 0; }
   });
   if (window.ethereum) { $("#btnMine").hidden = false; if (window.ethereum.on) window.ethereum.on("accountsChanged", a => { S.wallet = (a && a[0]) || ""; renderBoard(); }); }
   const contractLink = $("#boardContract"); if (BOARD) contractLink.href = EXPLORER + "/address/" + BOARD; else contractLink.hidden = true;
-  const bar = $(".top"), fitBar = () => document.documentElement.style.setProperty("--top-h", bar.offsetHeight + "px");   // keeps the table head right under the top bar
-  if (window.ResizeObserver) new ResizeObserver(fitBar).observe(bar); fitBar();
-  drawExamplePlaceholder();
   route();
   for (let attempt = 0; ; attempt++) {
     netStatus();
@@ -1414,7 +1406,7 @@ async function boot() {
     catch (e) {
       $("#netStatus").className = "pill err"; $("span:last-child", $("#netStatus")).textContent = "Can't reach a Base node — retrying";
       if (attempt === 0) toast("Couldn't reach Base. Check your connection.");
-      const bn = $("#buildNotice"); bn.hidden = false; bn.textContent = "Couldn't reach a Base node yet: the public nodes may be busy, or this network blocks them. Retrying every few seconds; prices appear here as soon as one answers.";
+      const bn = $("#buildNotice"); bn.hidden = false; bn.textContent = "Couldn't reach a Base node yet. Retrying; prices appear as soon as one answers.";
       await sleep(8000);
     }
   }
@@ -1423,10 +1415,10 @@ async function boot() {
   const refreshed = tryRefreshUniverse();   // picks up stocks with new onchain feeds, if the listing API is reachable
   await load24h();
   if (await refreshed) await load24h();
-  updateTiles(); drawExample();
+  updateTiles();
   loadBoard();
-  // canvases do not start font downloads on their own: ask for the faces, then redraw the cards with them
-  if (document.fonts) Promise.all([document.fonts.load(`800 40px ${DISPLAY}`), document.fonts.load(`700 16px ${FONT}`), document.fonts.load(`800 24px ${FONT}`)]).then(() => { stock("NVDAc").d24 == null ? drawExamplePlaceholder() : drawExample(); if (S.view) updateArena(); }).catch(() => {});
+  // canvases do not start font downloads on their own: ask for the faces, then redraw the card with them
+  if (document.fonts) Promise.all([document.fonts.load(`800 40px ${DISPLAY}`), document.fonts.load(`700 16px ${FONT}`), document.fonts.load(`800 24px ${FONT}`)]).then(() => { if (S.view && !S.countering) updateArena(); }).catch(() => {});
   setInterval(poll, 20000);
 }
 window.__bb = { S, chain, computeSeries, ensureHistory, encMc, decMc, parseRound, loadSnapshot, load24h };

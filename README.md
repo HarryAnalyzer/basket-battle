@@ -39,7 +39,13 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
 - **Type.** Inter for the interface (the fallback Base lists for its own brand face) and Bricolage Grotesque
   for headlines. Both are open fonts under the SIL Open Font License; the files live in `fonts/` with their
   licences, so the site loads them from itself and from no third party.
-- **One design system across every screen.** The stylesheet starts from a set of tokens in `:root`: eight type
+- **One screen, no page scroll.** The app is a shell that fills the window: a bar, the price tape, whichever screen
+  is open (build, race or leaderboard) and a one-line foot. Nothing on the page scrolls; only a list that outgrows
+  the room does (stocks, holdings, leaderboard rows). Creating a basket swaps the builder for the race; answering a
+  challenge brings the builder back with the challenger's name on it. On a phone the builder shows one step at a
+  time (the stocks, then the basket) behind a button at the foot of the screen. The full disclaimer sits behind
+  "About & prices".
+- **One design system across every screen.** The stylesheet starts from a set of tokens in `:root`: seven type
   sizes in steps of about 1.25 (12 to 48 px), three weights (400 to read, 600 to emphasise, 700 to announce),
   a scale of corner radii and a 4/8 px scale of distances. Everything sits on one 1120 px column, controls that
   share a row share a height, numbers are right-aligned and tabular, borders are a hairline of white, and the
