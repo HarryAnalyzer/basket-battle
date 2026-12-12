@@ -31,8 +31,8 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
   baked snapshot are added automatically. If it is not reachable, the baked list is used.
 - NAV feeds run 24/5: they update nearly round the clock from Sunday 20:00 to Friday 20:00 New York time
   and hold the last close in between (and on holidays). The status pill follows that calendar.
-- A basket built while the feeds are paused (weekend, holiday) replays the last 24 hours of real prices
-  instead of showing a flat line, and goes live when trading reopens.
+- A basket starts at the moment it is built, on open days and paused ones alike. Built while the feeds are
+  paused (weekend, holiday), its line stays flat and its return 0 until trading reopens.
 - **One logo everywhere.** The mark is the project's own logo (`logo.jpeg`). Its gold ring, cut out into
   `logo-mark.png`, sits in the header, is the tab icon (and, with `apple-touch-icon.png`, the home-screen icon)
   and is drawn on the shareable card. The whole logo opens "About & prices", and `og.png` is the image shown

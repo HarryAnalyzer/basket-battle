@@ -1217,12 +1217,7 @@ async function createBasket() {
       const list = []; b.h.concat(S.challenge.h).forEach(x => { const s = stock(x.s); if (s && !list.includes(s)) list.push(s); });
       await Promise.all(list.map(s => ensureHistory(s, b.t)));
       b.h.forEach(x => { const s = stock(x.s); x.start = priceAt(s, b.t) ?? s.price; });
-    } else if (!isLive()) {
-      // feeds are paused (weekend, holiday): race the last 24h of real prices instead of a flat line
-      b.t = Math.floor(S.fresh - 86400); toast("Market's closed — replaying the last 24h of onchain prices");
-      await Promise.all(b.h.map(x => ensureHistory(stock(x.s), b.t)));
-      b.h.forEach(x => { const s = stock(x.s); x.start = priceAt(s, b.t) ?? s.price; });
-    } else b.h.forEach(x => { x.start = stock(x.s).price; });
+    } else b.h.forEach(x => { x.start = stock(x.s).price; });   // a basket starts when it is built. While the feeds are paused (weekend, holiday) its line then stays flat and its return 0 until they run again
     if (b.h.some(x => !(x.start > 0))) throw new Error("Price not available yet");
     S.counted = false; S.countering = false;
     S.view = { mine:true, a:b, b:S.challenge || null };
