@@ -67,6 +67,10 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
 - **Every state is designed.** The builder explains inline while Base nodes are unreachable, the basket panel
   has an empty state, and the leaderboard has designed waiting, empty, failed, stale and "nothing matches" states.
 
+- **Transactions carry the project's Builder Code.** A save is the only transaction the site sends, and its calldata
+  ends with an ERC-8021 suffix that names the project (`BUILDER_CODE` in `index.html`, from Base Dashboard), so Base
+  attributes that onchain activity to the app. While the code is empty no suffix is sent. The contract ignores the
+  suffix: it reads its payload by the length the site declares.
 - **The leaderboard is on Base.** `contracts/BasketBoard.sol` keeps the newest 500 saved baskets. Saving costs
   the saver a fraction of a cent of gas, paid from their own wallet. Reading is free: the site pulls the whole
   board through `Multicall3` on a public RPC, so there is no server and no indexer. Each basket's return is

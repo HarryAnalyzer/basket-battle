@@ -1278,6 +1278,13 @@ const BSEL = { save:"0x9c597f5a", count:"0x06661abd", board:"0x28ed6e3f" };   //
 const BASE_CHAIN = "0x2105";
 const EXPLORER = "https://base.blockscout.com";
 const BOARD_PAGE = 50;   // rows per page of the leaderboard
+/* Builder Code (ERC-8021). The one transaction this site sends, a save, ends with a suffix that names the project,
+   so Base attributes that activity to it. The contract never sees it: it reads `payload` by the length the site
+   declares, and whatever follows (the padding, this suffix) is left alone. Read backwards from the end of the
+   calldata: a 16-byte marker, a 1-byte schema id (0), a 1-byte length, then the code itself as ASCII. */
+const BUILDER_CODE = "";   // the project's Builder Code from Base Dashboard (Settings -> Project Settings -> Builder Code); empty means no suffix
+const erc8021 = code => { const b = Array.from(code, c => c.charCodeAt(0).toString(16).padStart(2, "0")); return b.join("") + b.length.toString(16).padStart(2, "0") + "00" + "8021".repeat(8); };
+const DATA_SUFFIX = BUILDER_CODE.trim() ? erc8021(BUILDER_CODE.trim()) : "";
 /** A basket exactly as the contract stores it: start time (5 bytes) | count (1) | name (32) | count x (stock 1, weight in bp 2, start NAV 8). */
 function packSave(b) {
   const out = [], be = (v, len) => { let x = BigInt(v); const t = []; for (let i = 0; i < len; i++) { t.unshift(Number(x & 255n)); x >>= 8n; } out.push(...t); };
@@ -1410,7 +1417,7 @@ async function saveOnchain() {
   if (v.a.h.length > 8) return toast("At most 8 holdings can go onchain — remove one.");
   S.busyChain = true;
   try {
-    const body = packSave(v.a), pad = (32 - body.length / 2 % 32) % 32, data = BSEL.save + h32(0x20) + h32(body.length / 2) + body + "00".repeat(pad);
+    const body = packSave(v.a), pad = (32 - body.length / 2 % 32) % 32, data = BSEL.save + h32(0x20) + h32(body.length / 2) + body + "00".repeat(pad) + DATA_SUFFIX;   // the Builder Code goes at the very end of the calldata
     if (!S.wallet) S.wallet = (await w.request({ method:"eth_requestAccounts", params:[] }))[0];   // keep the wallet's own (checksummed) spelling
     if (!(await switchToBase(w))) return toast("Switch your wallet to Base, then try again.");
     toast("Confirm in your wallet…");
