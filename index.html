@@ -1282,7 +1282,7 @@ const BOARD_PAGE = 50;   // rows per page of the leaderboard
    so Base attributes that activity to it. The contract never sees it: it reads `payload` by the length the site
    declares, and whatever follows (the padding, this suffix) is left alone. Read backwards from the end of the
    calldata: a 16-byte marker, a 1-byte schema id (0), a 1-byte length, then the code itself as ASCII. */
-const BUILDER_CODE = "";   // the project's Builder Code from Base Dashboard (Settings -> Project Settings -> Builder Code); empty means no suffix
+const BUILDER_CODE = "bc_y5l31xx4";   // the project's Builder Code from Base Dashboard (Settings -> Project Settings -> Builder Code); empty means no suffix
 const erc8021 = code => { const b = Array.from(code, c => c.charCodeAt(0).toString(16).padStart(2, "0")); return b.join("") + b.length.toString(16).padStart(2, "0") + "00" + "8021".repeat(8); };
 const DATA_SUFFIX = BUILDER_CODE.trim() ? erc8021(BUILDER_CODE.trim()) : "";
 /** A basket exactly as the contract stores it: start time (5 bytes) | count (1) | name (32) | count x (stock 1, weight in bp 2, start NAV 8). */
