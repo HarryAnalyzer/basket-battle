@@ -105,7 +105,9 @@ a{color:var(--text)}
 .tape-btn:hover{background:var(--card2)}
 
 /* ===== 4. Avatars ===== */
-.av{--c:#555;--t:#fff;width:30px;height:30px;border-radius:50%;background:var(--c);color:var(--t);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-2);flex:none;letter-spacing:0;font-style:normal}
+.av{--c:#555;--t:#fff;position:relative;overflow:hidden;width:30px;height:30px;border-radius:50%;background:var(--c);color:var(--t);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-2);flex:none;letter-spacing:0;font-style:normal}
+.av>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}   /* the stock's logo lies over the circle with the first letter */
+.av.ok>span{display:none}   /* and the letter steps aside once the logo is there, so it never shows through a logo with a transparent ground */
 .av.sm{width:24px;height:24px;font-size:var(--fs-1)}
 
 /* ===== 5. Buttons ===== */
@@ -527,6 +529,12 @@ const fmtPct = (v, sign = true) => { const t = Number(v).toFixed(2); return (sig
 const signCls = v => (v > 0.005 ? "up" : v < -0.005 ? "down" : "flat");
 const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
 const ink = c => (lum(c) > 0.6 ? "#0a0c12" : "#ffffff");
+/** Where a stock's logo comes from. The 13 baked stocks carry theirs in `logos/`, the icons the Tokenized Stocks API
+    serves for them ("Get token icon"); a stock discovered at runtime takes the icon link the same API returns for it. */
+const LOGO_DIR = "logos/";
+const logoURL = u => { const s = String(u || "").trim(); return /^https:\/\/[^\s"'<>\\]+$/.test(s) ? s : ""; };   // a link that came over the network: only a plain https address is taken
+/** A stock's mark: its logo over the coloured circle with the first letter. The letter is what shows until the logo has arrived, when there is none, and when one fails to load. */
+const avHTML = (s, sm) => `<i class="av${sm ? " sm" : ""}" style="--c:${s.c};--t:${ink(s.c)}" aria-hidden="true"><span>${s.s[0]}</span>${s.logo ? `<img src="${esc(s.logo)}" alt=""${s.logo.startsWith("http") ? ' loading="lazy"' : ""} onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ""}</i>`;
 const f2 = n => String(n).padStart(2, "0");
 const dtD = new Intl.DateTimeFormat("en-US", { timeZone:"UTC", month:"short", day:"numeric" });
 const dhm = ts => dtD.format(ts * 1000) + " " + f2(new Date(ts * 1000).getUTCHours()) + ":" + f2(new Date(ts * 1000).getUTCMinutes()) + " UTC";
@@ -571,7 +579,7 @@ function drawIcon(x, name, cx, cy, size, color) {
 
 /* ===== 3. State ===== */
 const S = {
-  stocks: STOCKS.map(o => ({ ...o, core:true, price:null, updated:0, roundId:null, mul:1, rm:new Map(), rounds:[], kmin:Infinity, kmax:0, fetched:0, d24:null, dirty:false })),
+  stocks: STOCKS.map(o => ({ ...o, logo:LOGO_DIR + o.s + ".png", core:true, price:null, updated:0, roundId:null, mul:1, rm:new Map(), rounds:[], kmin:Infinity, kmax:0, fetched:0, d24:null, dirty:false })),
   picked: new Map(),   // symbol -> raw weight (0..100)
   challenge: null,     // basket (internal form) that I am answering
   view: null,          // { mine:boolean, a:basket, b:basket|null }
@@ -766,7 +774,7 @@ async function tryRefreshUniverse() {
     if (!r2.ok) return 0;
     const meta = new Map(((await r2.json()).tokens || []).map(t => [String(t.contract_address).toLowerCase(), t]));
     let added = 0;
-    fresh.forEach((e, i) => { const m = meta.get(String(e.contract_address).toLowerCase()); if (!m || !m.symbol) return; added++; S.stocks.push({ ...STOCKS[0], core:false, s:String(m.symbol), n:shortName(m.name), full:String(m.name || ""), t:e.contract_address, f:e.nav_feed_address, c:EXTRA_COLORS[i % EXTRA_COLORS.length], tags:["new"], price:null, updated:0, roundId:null, mul:1, rm:new Map(), rounds:[], kmin:Infinity, kmax:0, fetched:0, d24:null, dirty:false }); });
+    fresh.forEach((e, i) => { const m = meta.get(String(e.contract_address).toLowerCase()); if (!m || !m.symbol) return; added++; S.stocks.push({ ...STOCKS[0], core:false, s:String(m.symbol), n:shortName(m.name), full:String(m.name || ""), t:e.contract_address, f:e.nav_feed_address, c:EXTRA_COLORS[i % EXTRA_COLORS.length], logo:logoURL(m.icon_url), tags:["new"], price:null, updated:0, roundId:null, mul:1, rm:new Map(), rounds:[], kmin:Infinity, kmax:0, fetched:0, d24:null, dirty:false }); });
     if (!added) return 0;
     buildStatic(); renderBasket(); updateTiles();
     setBuildMeta();
@@ -869,7 +877,26 @@ function bindChartHover(cv) {
 /* ===== 9. Card (shareable image, drawn on canvas) ===== */
 function glow(x, cx, cy, r, color) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 1200, 675); }
 function fit(x, text, weight, size, maxW, min = 20, family = FONT) { let s = size; do { x.font = `${weight} ${s}px ${family}`; if (x.measureText(text).width <= maxW) break; s -= 2; } while (s > min); }
-function avatar(x, cx, cy, r, c, letter) { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.fillStyle = ink(c); x.textAlign = "center"; x.textBaseline = "middle"; x.font = `800 ${Math.round(r * 1.15)}px ${FONT}`; x.fillText(letter, cx, cy + 1); }
+/* Stock logos for the card. The page shows them through its own <img>; the card keeps a copy of each it is asked for.
+   One from another site is asked for without credentials, so the card either takes it cleanly or keeps the letter:
+   a canvas that drew a foreign image could not be saved. */
+const LOGOS = new Map();
+function logoImg(src) {
+  if (!src) return null;
+  let im = LOGOS.get(src);
+  if (!im) {
+    im = new Image(); if (/^https?:/i.test(src)) im.crossOrigin = "anonymous";
+    im.onload = im.onerror = () => { if (S.view && !S.countering && S.series) updateArena(); };   // a card drawn before the logo had arrived is drawn again with it
+    LOGOS.set(src, im); im.src = src;
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}
+function avatar(x, cx, cy, r, s) {
+  x.fillStyle = s.c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  const im = logoImg(s.logo);
+  if (!im) { x.fillStyle = ink(s.c); x.textAlign = "center"; x.textBaseline = "middle"; x.font = `800 ${Math.round(r * 1.15)}px ${FONT}`; x.fillText(s.s[0], cx, cy + 1); return; }
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); x.drawImage(im, cx - r, cy - r, r * 2, r * 2); x.restore();
+}
 function badgesOf(h) {
   const out = [], dv = h.filter(x => stock(x.s) && stock(x.s).mul > 1 && stock(x.s).mul < 1.5).length, sp = h.filter(x => stock(x.s) && (stock(x.s).mul >= 1.5 || stock(x.s).mul < 1)).length;
   if (dv) out.push(["coins", `${dv} reinvest${dv > 1 ? "" : "s"} dividends`]);
@@ -909,7 +936,7 @@ function drawCard(cv, m) {
     const n = b.h.length, rh = n <= 6 ? 62 : Math.floor((598 - py) / n), compact = rh < 56;
     b.h.forEach((hh, i) => {
       const s = stock(hh.s), y = py + i * rh, r = compact ? Math.min(15, rh * 0.38) : 18;
-      avatar(x, px + r, y + (compact ? rh * 0.48 : 18), r, s.c, s.s[0]);
+      avatar(x, px + r, y + (compact ? rh * 0.48 : 18), r, s);
       x.textAlign = "left"; x.textBaseline = "alphabetic";
       const fs = compact ? 17 : 19;
       x.fillStyle = "#f3f5f9"; x.font = `700 ${fs}px ${FONT}`; x.fillText(s.s, px + r * 2 + 12, y + (compact ? rh * 0.5 + 6 : 17));
@@ -926,7 +953,7 @@ function drawCard(cv, m) {
       const s = stock(hh.s), label = `${s.s} ${Math.round(hh.w * 100)}%`, w = x.measureText(label).width + 38;
       if (cx + w > px + maxW) { cx = px; cy += 33; }
       x.fillStyle = "rgba(255,255,255,.06)"; rr(x, cx, cy, w, 27, 14); x.fill();
-      avatar(x, cx + 15, cy + 14, 10, s.c, s.s[0]);
+      avatar(x, cx + 15, cy + 14, 10, s);
       x.fillStyle = "#e6e9f0"; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(label, cx + 29, cy + 14);
       cx += w + 8;
     }
@@ -955,7 +982,7 @@ function drawCard(cv, m) {
 const setBuildMeta = () => { $("#buildMeta").textContent = `${S.stocks.length} with a live price on Base`; };
 function buildStatic() {
   $("#tape").innerHTML = ["a", "b"].map(k => S.stocks.map(s => `<span class="tp"><b>${esc(s.s)}</b><span id="tp-${k}-${s.s}">…</span></span>`).join("")).join("");
-  $("#picker").innerHTML = S.stocks.map(s => `<button class="tile" id="tile-${s.s}" data-s="${s.s}" aria-pressed="false"><i class="av" style="--c:${s.c};--t:${ink(s.c)}" aria-hidden="true">${s.s[0]}</i><span class="tk"><b>${esc(s.s)}</b><small title="${esc(s.full)}">${esc(s.n)}</small></span><span class="px"><b id="px-${s.s}">…</b><small class="chg" id="chg-${s.s}" title="Change over 24 hours">…</small></span><span class="srow"><span class="wchip" id="wc-${s.s}"></span><canvas class="spark" id="sp-${s.s}" width="240" height="48" aria-hidden="true"></canvas></span></button>`).join("");
+  $("#picker").innerHTML = S.stocks.map(s => `<button class="tile" id="tile-${s.s}" data-s="${s.s}" aria-pressed="false">${avHTML(s)}<span class="tk"><b>${esc(s.s)}</b><small title="${esc(s.full)}">${esc(s.n)}</small></span><span class="px"><b id="px-${s.s}">…</b><small class="chg" id="chg-${s.s}" title="Change over 24 hours">…</small></span><span class="srow"><span class="wchip" id="wc-${s.s}"></span><canvas class="spark" id="sp-${s.s}" width="240" height="48" aria-hidden="true"></canvas></span></button>`).join("");
   $$("#picker .tile").forEach(t => t.addEventListener("click", () => togglePick(t.dataset.s)));
   setBuildMeta(); tileKey = "";
 }
@@ -1081,7 +1108,7 @@ function renderBasket() {
   $("#persona").hidden = !es.length;
   $("#persona").innerHTML = `<span class="pe">${iconSvg(P.i, 16)}</span><b title="${esc(P.d)}">${P.t}</b>`;
   $("#holdings").innerHTML = es.length
-    ? es.map(([s, w]) => `<div class="hold" data-s="${s}" style="--g:${S.picked.get(s)}"><div class="hold-in"><i class="av sm" style="--c:${stock(s).c};--t:${ink(stock(s).c)}" aria-hidden="true">${s[0]}</i><b class="hn">${esc(s)}</b><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">${iconSvg("x", 16)}</button><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div></div>`).join("") + `<div class="cash" id="cashBlock"></div>`
+    ? es.map(([s, w]) => `<div class="hold" data-s="${s}" style="--g:${S.picked.get(s)}"><div class="hold-in">${avHTML(stock(s), true)}<b class="hn">${esc(s)}</b><b class="wpc" data-w="${s}">${Math.round(w * 100)}%</b><button class="x" data-x="${s}" aria-label="Remove ${esc(s)}">${iconSvg("x", 16)}</button><input type="range" min="0" max="100" step="1" value="${S.picked.get(s)}" data-s="${s}" aria-label="${esc(s)} weight" style="--v:${S.picked.get(s)}%"></div></div>`).join("") + `<div class="cash" id="cashBlock"></div>`
     : `<div class="cash empty"><b>No stocks yet.</b>Pick one from the list.</div>`;
   $$("#holdings input[type=range]").forEach(r => r.addEventListener("input", () => {
     const v = Math.min(Number(r.value), roomFor(r.dataset.s));   // moving one slider touches nothing else
@@ -1116,7 +1143,7 @@ function setStep(step) {
 }
 
 /* ===== 11. UI: arena (challenge / result / battle) ===== */
-const chipHTML = b => b.h.map(x => { const s = stock(x.s), r = s.price ? (s.price / x.start - 1) * 100 : null; return `<span class="chip"><i class="av sm" style="--c:${s.c};--t:${ink(s.c)}">${s.s[0]}</i>${esc(s.s)} <b>${Math.round(x.w * 100)}%</b>${r == null ? "" : `<span class="${signCls(r)}">${fmtPct(r)}</span>`}</span>`; }).join("");
+const chipHTML = b => b.h.map(x => { const s = stock(x.s), r = s.price ? (s.price / x.start - 1) * 100 : null; return `<span class="chip">${avHTML(s, true)}${esc(s.s)} <b>${Math.round(x.w * 100)}%</b>${r == null ? "" : `<span class="${signCls(r)}">${fmtPct(r)}</span>`}</span>`; }).join("");
 const chartHTML = `<div class="chart-wrap"><canvas class="chart" role="img" aria-label="Race chart: the return of each basket since its start, on onchain prices"></canvas><div class="guide" hidden></div><div class="tip" hidden></div><p class="chart-load" id="loadNote">Reading the race from Base…</p></div>`;
 const titleHTML = (b, p, lead = "") => `<div class="race-tags"><div class="ptag" id="ptag">${iconSvg(p.i, 16)}<span>${p.t}</span></div>${lead}</div><h1 class="race-name" id="raceTitle">${esc(b.name)}<small>${b.h.length} holding${b.h.length > 1 ? "s" : ""}</small></h1>`;
 const actsHTML = () => `<button class="btn primary" id="btnX">Post on X</button><button class="btn" id="btnCopy">Copy link</button><button class="btn" id="btnDl">Download card</button><button class="btn" id="btnChain" title="Costs under a cent of gas on Base">Add to leaderboard</button><button class="btn ghost" id="btnNew">New basket</button>`;
@@ -1372,7 +1399,7 @@ function renderBoard() {
       const link = toHash({ v:1, n:e.name || "Untitled basket", t:e.t, h:e.h.map(x => [x.s, Math.round(x.w * 10000), Math.round(x.start * 1e8)]) });
       const hold = e.h.slice(0, 3).map(x => `${x.s} ${Math.round(x.w * 100)}%`).join(" · ") + (e.h.length > 3 ? ` +${e.h.length - 3}` : "");
       const dots = e.h.slice(0, 4).map(x => `<i style="background:${stock(x.s).c}"></i>`).join(""), w = Math.min(100, Math.abs(ret) / top * 100).toFixed(1);
-      return `<tr class="${mine ? "me" : ""}${S.boardEnter ? " enter" : ""}"${mine ? ' id="boardMe" tabindex="-1"' : ""}${S.boardEnter ? ` style="animation-delay:${Math.min(i, 10) * 20}ms"` : ""}><td class="c-rk"><span class="medal${rank <= 3 ? " m" + rank : ""}">${rank}</span></td><td><span class="bk"><i class="av" style="--c:${lead.c};--t:${ink(lead.c)}" aria-hidden="true">${lead.s[0]}</i><span class="bk-t"><a class="nm" href="${link}" title="Open it and race it">${esc(e.name || "Untitled basket")}</a><span class="bk-h"><span class="dots">${dots}</span>${esc(hold)}</span><span class="bk-m">${mine ? "you" : short(e.owner)} · ${span(e.t, now)}</span></span></span></td><td class="c-ow"><a href="${EXPLORER}/address/${e.owner}" target="_blank" rel="noopener" title="Owner on Base Blockscout">${short(e.owner)}</a>${mine ? '<span class="you">You</span>' : ""}</td><td class="c-age" title="Started ${dhm(e.t)}">${span(e.t, now)}</td><td class="c-rt"><span class="rt ${cls}">${fmtPct(ret)}</span><span class="rb" aria-hidden="true"><i class="${cls === "flat" ? "" : cls}" style="width:${w}%"></i></span></td></tr>`;
+      return `<tr class="${mine ? "me" : ""}${S.boardEnter ? " enter" : ""}"${mine ? ' id="boardMe" tabindex="-1"' : ""}${S.boardEnter ? ` style="animation-delay:${Math.min(i, 10) * 20}ms"` : ""}><td class="c-rk"><span class="medal${rank <= 3 ? " m" + rank : ""}">${rank}</span></td><td><span class="bk">${avHTML(lead)}<span class="bk-t"><a class="nm" href="${link}" title="Open it and race it">${esc(e.name || "Untitled basket")}</a><span class="bk-h"><span class="dots">${dots}</span>${esc(hold)}</span><span class="bk-m">${mine ? "you" : short(e.owner)} · ${span(e.t, now)}</span></span></span></td><td class="c-ow"><a href="${EXPLORER}/address/${e.owner}" target="_blank" rel="noopener" title="Owner on Base Blockscout">${short(e.owner)}</a>${mine ? '<span class="you">You</span>' : ""}</td><td class="c-age" title="Started ${dhm(e.t)}">${span(e.t, now)}</td><td class="c-rt"><span class="rt ${cls}">${fmtPct(ret)}</span><span class="rb" aria-hidden="true"><i class="${cls === "flat" ? "" : cls}" style="width:${w}%"></i></span></td></tr>`;
     }).join("");
     foot = `<span>Showing ${(S.boardPage - 1) * BOARD_PAGE + 1}–${(S.boardPage - 1) * BOARD_PAGE + rows.length} of ${shown.length} basket${shown.length > 1 ? "s" : ""}${q ? " matching" : ""}</span>` + (pages > 1 ? `<div class="pager"><button class="btn sm" data-p="${S.boardPage - 1}" ${S.boardPage <= 1 ? "disabled" : ""}>Previous</button><span class="pg">Page ${S.boardPage} of ${pages}</span><button class="btn sm" data-p="${S.boardPage + 1}" ${S.boardPage >= pages ? "disabled" : ""}>Next</button></div>` : "");
     S.boardEnter = false;   // the fade-in belongs to the rows that show up first

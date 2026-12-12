@@ -37,6 +37,10 @@ Built for Base **Stocks Maxxing Season** (track: Programmable Stock Markets, als
   `logo-mark.png`, sits in the header, is the tab icon (and, with `apple-touch-icon.png`, the home-screen icon)
   and is drawn on the shareable card. The whole logo opens "About & prices", and `og.png` is the image shown
   in link previews.
+- **Stock logos are the official ones.** The Tokenized Stocks API serves an icon for every stock ("Get token icon").
+  The 13 baked stocks carry theirs in `logos/` (one file per symbol), and a stock discovered at runtime takes the
+  `icon_url` the same API returns for it. Every logo lies over the coloured circle with the stock's first letter,
+  which is what shows until the logo has arrived, when there is none, and when one fails to load.
 - **Everything fills the screen.** The stock list lays its tiles out in rows that are the full width of the page
   and together its full height; only a screen too small for that scrolls. In the basket every holding is a block
   as tall as its share, next to a block for the cash that is not allocated. The race screen shares its height
